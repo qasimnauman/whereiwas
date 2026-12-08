@@ -1,0 +1,104 @@
+# agent-handoff
+
+Keep working when you hit a usage limit. `agent-handoff` keeps one record of what you were doing in a project, so you can continue in a different AI coding tool or on a different account without re-explaining anything.
+
+- **Local only.** Nothing is sent anywhere. No telemetry, no network code, no dependencies. See [PRIVACY.md](PRIVACY.md).
+- **Tool neutral.** Works with Claude Code, Codex CLI, Gemini CLI, Cursor and [omp](https://github.com/can1357/oh-my-pi).
+- **Plain files.** State is Markdown and JSONL inside the project's `.handoff/` folder. Read it, edit it, delete it.
+
+> Status: **alpha (0.1.0)**. The core is covered by tests, but the hook wiring for each tool has not yet been verified in real sessions. See [docs/tools.md](docs/tools.md) for what is and is not verified.
+
+## The problem
+
+You are deep in a task when the 5-hour or weekly limit hits. You switch to another account or tool, and it knows nothing: what you were building, what is half-done, what is next. Chat history does not travel between tools.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Claude Code] -- hook events --> H[.handoff/bin/handoff.mjs]
+  B[Codex / Gemini / Cursor / omp] -- hook events --> H
+  H --> L[(.handoff/LOG.jsonl)]
+  H --> U[.handoff/AUTO.md]
+  M[models] -- write --> S[.handoff/STATE.md + TASKS.md]
+  S --> C[session start context]
+  U --> C
+  C --> N[next tool or account]
+```
+
+- **Hooks record facts** (cheap, deterministic, no model tokens): which tool was last active, files touched, recent prompts, git status, and whether the last session ended cleanly or was cut off.
+- **Models record intent** in `STATE.md` and `TASKS.md`: goal, current task, next steps, decisions. The installed `AGENTS.md` block and the `handoff` skill tell them when to update it.
+- **At session start** the hook injects all of it into the new session, whichever tool or account you opened.
+
+## Install
+
+Requires Node.js 20 or newer. Until the package is published, run it from a clone:
+
+```sh
+git clone <this repository> agent-handoff
+node agent-handoff/bin/agent-handoff.mjs init --dir /path/to/your/project
+```
+
+Once published: `npx agent-handoff init` inside your project.
+
+```sh
+agent-handoff init [--tools claude,codex,gemini,cursor,omp] [--share] [--dir <path>]
+agent-handoff uninstall [--purge] [--dir <path>]
+```
+
+`init` is safe to re-run. It merges into existing hook configs without overwriting your own hooks, refuses to touch a config it cannot parse, and changes nothing until every file has been planned.
+
+**Codex only:** open `/hooks` once and trust the project hooks, or Codex skips them. Start Codex, Gemini CLI and Cursor from the project root.
+
+### Private vs shared
+
+| | Private (default) | `--share` |
+| --- | --- | --- |
+| `.handoff/` and generated configs | git-ignored, stay on your machine | committed, so teammates get the same setup |
+| `STATE.md`, `TASKS.md` | git-ignored | committed |
+| `LOG.jsonl`, `AUTO.md` | git-ignored | git-ignored |
+| Claude Code hooks go to | `.claude/settings.local.json` | `.claude/settings.json` |
+
+Shared mode puts your task notes in git. Do not use it in a public repository unless you are happy for `STATE.md` to be public.
+
+## Use
+
+Mostly nothing: hooks run automatically. Useful commands inside the project:
+
+```sh
+node .handoff/bin/handoff.mjs status          # refresh AUTO.md and print the full handoff context
+node .handoff/bin/handoff.mjs note "why I stopped"
+node .handoff/bin/handoff.mjs purge [--all]   # delete recorded data (--all: also STATE.md, TASKS.md, config)
+```
+
+Set `HANDOFF_ACCOUNT=work` (any label) before launching a tool to record which account was active. Nothing detects the account automatically.
+
+Switching tools without hooks (a web chat, for example)? Paste the output of `status`.
+
+## Configuration
+
+Optional `.handoff/config.json`:
+
+```json
+{ "logPrompts": false, "logCommands": false }
+```
+
+Both default to `true`. The environment variables `HANDOFF_LOG_PROMPTS=0` and `HANDOFF_LOG_COMMANDS=0` override the file.
+
+## Limitations
+
+- If a session dies before the model updated `STATE.md`, the intent of the lost turn is gone. `AUTO.md`, the log and git reduce the damage but cannot recover it.
+- A usage limit is detected indirectly, from a session that never fired a stop event, or from Claude Code's `StopFailure`. Other tools may not report the reason.
+- Secret redaction is best effort pattern matching. It will miss secrets with unusual shapes.
+- Injecting context sends your `STATE.md` to whichever provider runs the next session, exactly like any file an agent reads.
+
+## Documentation
+
+- [PRIVACY.md](PRIVACY.md): what is stored, where, and how the no-data-collection promise is enforced
+- [docs/architecture.md](docs/architecture.md): components, data flow, file formats
+- [docs/tools.md](docs/tools.md): per-tool integration and verification status
+- [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md)
+
+## License
+
+[MIT](LICENSE)
