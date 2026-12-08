@@ -7,3 +7,13 @@ Thumbs.db
 .env.*
 AGENTS.local.md
 .claude/settings.local.json
+
+# agent-handoff:start (managed; `agent-handoff uninstall` removes it)
+.handoff/
+.claude/skills/handoff/SKILL.md
+.codex/hooks.json
+.gemini/settings.json
+.cursor/hooks.json
+.omp/skills/handoff/SKILL.md
+.omp/hooks/pre/handoff.ts
+# agent-handoff:end
