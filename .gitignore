@@ -6,7 +6,10 @@ Thumbs.db
 .env
 .env.*
 AGENTS.local.md
-.claude/settings.local.json
+
+# Local contributor tooling for Claude Code and omp; kept on each developer's machine
+/.claude/
+/.omp/
 
 # whereiwas:start (managed; `whereiwas uninstall` removes it)
 .whereiwas/
