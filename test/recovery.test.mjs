@@ -56,19 +56,19 @@ test("a cut-off session is recovered from its transcript into the next session's
 	assert.match(ctx, /`npm test`/);
 	assert.doesNotMatch(ctx, /finished thing|ignore me|meta turn|tool output text|private reasoning/);
 	assert.doesNotMatch(ctx, /sk-abcdefghijklmnop/);
-	assert.ok(existsSync(join(dir, ".handoff/RECOVERED.md")));
+	assert.ok(existsSync(join(dir, ".whereiwas/RECOVERED.md")));
 });
 
 test("a clean session leaves no recovery behind, and removes a stale one", () => {
 	const dir = project();
 	cutOffSession(dir, claudeTranscript());
 	run(dir, ["hook", "codex", "SessionStart"], {});
-	assert.ok(existsSync(join(dir, ".handoff/RECOVERED.md")));
+	assert.ok(existsSync(join(dir, ".whereiwas/RECOVERED.md")));
 
 	run(dir, ["hook", "codex", "Stop"], {});
 	const ctx = context(run(dir, ["hook", "claude", "SessionStart"], {}));
 	assert.doesNotMatch(ctx, /# RECOVERED/);
-	assert.ok(!existsSync(join(dir, ".handoff/RECOVERED.md")));
+	assert.ok(!existsSync(join(dir, ".whereiwas/RECOVERED.md")));
 });
 
 test("a missing or unreadable transcript never breaks session start", () => {
@@ -84,7 +84,7 @@ test("`recover --file` prints and saves a recovery on demand; bad input is a usa
 	const r = run(dir, ["recover", "--file", claudeTranscript()]);
 	assert.equal(r.status, 0);
 	assert.match(r.stdout, /please refactor the parser/);
-	assert.match(readFileSync(join(dir, ".handoff/RECOVERED.md"), "utf8"), /src\/parser\.ts/);
+	assert.match(readFileSync(join(dir, ".whereiwas/RECOVERED.md"), "utf8"), /src\/parser\.ts/);
 
 	assert.equal(run(dir, ["recover", "--file", join(tempDir(), "nope.jsonl")]).status, 1);
 	assert.equal(run(project(), ["recover"]).status, 1, "no transcript has been reported yet");

@@ -14,14 +14,14 @@ Node.js 20 or newer. No install step.
 
 ```sh
 npm test                 # node --test
-npm run dogfood          # install agent-handoff into this repo (private mode, git-ignored)
+npm run dogfood          # install whereiwas into this repo (private mode, git-ignored)
 ```
 
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
-| `runtime/` | Copied verbatim into a user's `.handoff/`. Hooks run this. |
+| `runtime/` | Copied verbatim into a user's `.whereiwas/`. Hooks run this. |
 | `src/`, `bin/` | The installer (`init`, `uninstall`). Not copied into projects. |
 | `templates/` | Files the installer writes: `STATE.md`, `TASKS.md`, the `AGENTS.md` block, the skill, the omp hook |
 | `test/` | `node:test` suites |
@@ -38,4 +38,4 @@ npm run dogfood          # install agent-handoff into this repo (private mode, g
 
 - [Conventional Commits](https://www.conventionalcommits.org/): `feat(runtime): ...`, `fix(installer): ...`, `docs: ...`, `test: ...`
 - Keep commits focused. Update `CHANGELOG.md` for user-visible changes.
-- Do not include real prompts, paths or logs from your own `.handoff/` in issues or pull requests.
+- Do not include real prompts, paths or logs from your own `.whereiwas/` in issues or pull requests.

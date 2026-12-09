@@ -8,7 +8,7 @@ import { init } from "../src/install.mjs";
 export const REPO = join(fileURLToPath(import.meta.url), "../..");
 
 export function tempDir() {
-	return mkdtempSync(join(tmpdir(), "agent-handoff-"));
+	return mkdtempSync(join(tmpdir(), "whereiwas-"));
 }
 
 export function project(opts = {}) {
@@ -19,15 +19,15 @@ export function project(opts = {}) {
 
 /** Run the vendored runtime inside `dir` exactly as a tool's hook would. */
 export function run(dir, args, payload, env = {}) {
-	return spawnSync(process.execPath, [join(dir, ".handoff/bin/handoff.mjs"), ...args], {
+	return spawnSync(process.execPath, [join(dir, ".whereiwas/bin/whereiwas.mjs"), ...args], {
 		input: payload === undefined ? "" : JSON.stringify(payload),
 		encoding: "utf8",
-		env: { ...process.env, HANDOFF_ACCOUNT: "", HANDOFF_LOG_PROMPTS: "", HANDOFF_LOG_COMMANDS: "", ...env },
+		env: { ...process.env, WHEREIWAS_ACCOUNT: "", WHEREIWAS_LOG_PROMPTS: "", WHEREIWAS_LOG_COMMANDS: "", ...env },
 	});
 }
 
 export const events = dir =>
-	readFileSync(join(dir, ".handoff/LOG.jsonl"), "utf8")
+	readFileSync(join(dir, ".whereiwas/LOG.jsonl"), "utf8")
 		.trim()
 		.split("\n")
 		.map(line => JSON.parse(line));

@@ -1,4 +1,4 @@
-// Installer: copies the runtime into <project>/.handoff and wires each tool's hooks.
+// Installer: copies the runtime into <project>/.whereiwas and wires each tool's hooks.
 // Pure local file operations. Every change is computed in memory first, so a config we cannot
 // parse aborts the whole run before anything is written.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,13 +12,13 @@ const tpl = name => readFileSync(join(TEMPLATES, name), "utf8");
 
 export const ALL_TOOLS = ["claude", "codex", "gemini", "cursor", "omp"];
 
-const MARKER = ".handoff/bin/handoff.mjs";
-const AGENTS_START = "<!-- agent-handoff:start -->";
-const AGENTS_END = "<!-- agent-handoff:end -->";
-const IGNORE_START = "# agent-handoff:start (managed; `agent-handoff uninstall` removes it)";
-const IGNORE_END = "# agent-handoff:end";
-const OMP_HOOK = ".omp/hooks/pre/handoff.ts";
-const SKILLS = { claude: ".claude/skills/handoff/SKILL.md", omp: ".omp/skills/handoff/SKILL.md" };
+const MARKER = ".whereiwas/bin/whereiwas.mjs";
+const AGENTS_START = "<!-- whereiwas:start -->";
+const AGENTS_END = "<!-- whereiwas:end -->";
+const IGNORE_START = "# whereiwas:start (managed; `whereiwas uninstall` removes it)";
+const IGNORE_END = "# whereiwas:end";
+const OMP_HOOK = ".omp/hooks/pre/whereiwas.ts";
+const SKILLS = { claude: ".claude/skills/whereiwas/SKILL.md", omp: ".omp/skills/whereiwas/SKILL.md" };
 
 // [event, matcher, timeoutSeconds]
 const EVENTS = {
@@ -60,7 +60,7 @@ function handler(tool, event, seconds) {
 			// Codex truncates SessionStart context above 2500 tokens by default; the handoff context can be larger.
 			return { type: "command", command, timeout: seconds, ...(event === "SessionStart" ? { additionalContextLimit: 4000 } : {}) };
 		case "gemini":
-			return { type: "command", name: "agent-handoff", command, timeout: seconds * 1000 };
+			return { type: "command", name: "whereiwas", command, timeout: seconds * 1000 };
 		default:
 			return { command, timeout: seconds };
 	}
@@ -109,7 +109,7 @@ function project(root) {
 			try {
 				return JSON.parse(raw);
 			} catch {
-				throw new Error(`${rel} is not plain JSON (comments or trailing commas?). Add the agent-handoff hooks by hand; nothing was changed.`);
+				throw new Error(`${rel} is not plain JSON (comments or trailing commas?). Add the whereiwas hooks by hand; nothing was changed.`);
 			}
 		},
 		write(rel, text) {
@@ -122,7 +122,7 @@ function project(root) {
 const dump = doc => `${JSON.stringify(doc, null, "\t")}\n`;
 
 /**
- * Install agent-handoff into `dir`.
+ * Install whereiwas into `dir`.
  * share=false (default): everything stays private to this machine (git-ignored).
  * share=true: hook configs, runtime, STATE.md and TASKS.md are meant to be committed; only recorded data is ignored.
  */
@@ -168,17 +168,17 @@ export function init({ dir = process.cwd(), tools = ALL_TOOLS, share = false } =
 		: [];
 	const created = [...plan.keys()].filter(rel => !p.exists(rel) && rel !== ".gitignore");
 	const ignoreBody = share
-		? [".handoff/LOG.jsonl", ".handoff/AUTO.md", ".handoff/RECOVERED.md", ".handoff/errors.log"]
-		: [...new Set([".handoff/", ...previous, ...created])];
+		? [".whereiwas/LOG.jsonl", ".whereiwas/AUTO.md", ".whereiwas/RECOVERED.md", ".whereiwas/errors.log"]
+		: [...new Set([".whereiwas/", ...previous, ...created])];
 	plan.set(".gitignore", upsertBlock(gitignore, IGNORE_START, IGNORE_END, ignoreBody.join("\n")));
 
 	// Everything parsed and planned: now touch the disk.
-	mkdirSync(p.abs(".handoff"), { recursive: true, mode: 0o700 });
-	cpSync(RUNTIME, p.abs(".handoff"), { recursive: true });
-	for (const name of ["STATE.md", "TASKS.md"]) if (!p.exists(`.handoff/${name}`)) p.write(`.handoff/${name}`, tpl(name));
+	mkdirSync(p.abs(".whereiwas"), { recursive: true, mode: 0o700 });
+	cpSync(RUNTIME, p.abs(".whereiwas"), { recursive: true });
+	for (const name of ["STATE.md", "TASKS.md"]) if (!p.exists(`.whereiwas/${name}`)) p.write(`.whereiwas/${name}`, tpl(name));
 	for (const [rel, text] of plan) p.write(rel, text);
 
-	return { root, share, tools, written: [".handoff/", ...plan.keys()], ignored: ignoreBody };
+	return { root, share, tools, written: [".whereiwas/", ...plan.keys()], ignored: ignoreBody };
 }
 
 /** Remove everything `init` added. Recorded data (STATE.md, TASKS.md, log) is kept unless `purge` is set. */
@@ -198,9 +198,9 @@ export function uninstall({ dir = process.cwd(), purge = false } = {}) {
 			removed.push(file);
 		}
 	}
-	if (p.read(OMP_HOOK)?.includes("agent-handoff")) (rmSync(p.abs(OMP_HOOK)), removed.push(OMP_HOOK));
+	if (p.read(OMP_HOOK)?.includes("whereiwas")) (rmSync(p.abs(OMP_HOOK)), removed.push(OMP_HOOK));
 	for (const rel of Object.values(SKILLS)) {
-		if (p.read(rel)?.includes("name: handoff")) (rmSync(dirname(p.abs(rel)), { recursive: true }), removed.push(dirname(rel)));
+		if (p.read(rel)?.includes("name: whereiwas")) (rmSync(dirname(p.abs(rel)), { recursive: true }), removed.push(dirname(rel)));
 	}
 	for (const [rel, start, end] of [["AGENTS.md", AGENTS_START, AGENTS_END], [".gitignore", IGNORE_START, IGNORE_END]]) {
 		const text = p.read(rel);
@@ -211,10 +211,10 @@ export function uninstall({ dir = process.cwd(), purge = false } = {}) {
 			removed.push(rel);
 		}
 	}
-	if (p.exists(".handoff")) {
-		if (purge) rmSync(p.abs(".handoff"), { recursive: true, force: true });
-		else for (const sub of ["bin", "lib"]) rmSync(p.abs(`.handoff/${sub}`), { recursive: true, force: true });
-		removed.push(purge ? ".handoff/" : ".handoff/bin, .handoff/lib");
+	if (p.exists(".whereiwas")) {
+		if (purge) rmSync(p.abs(".whereiwas"), { recursive: true, force: true });
+		else for (const sub of ["bin", "lib"]) rmSync(p.abs(`.whereiwas/${sub}`), { recursive: true, force: true });
+		removed.push(purge ? ".whereiwas/" : ".whereiwas/bin, .whereiwas/lib");
 	}
-	return { root, removed, keptData: !purge && p.exists(".handoff") };
+	return { root, removed, keptData: !purge && p.exists(".whereiwas") };
 }

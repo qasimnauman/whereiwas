@@ -7,7 +7,7 @@ import { events, git, project, run } from "./helpers.mjs";
 
 const context = r => JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
 const start = (dir, tool = "claude", payload = {}) => context(run(dir, ["hook", tool, "SessionStart"], payload));
-const auto = dir => readFileSync(join(dir, ".handoff/AUTO.md"), "utf8");
+const auto = dir => readFileSync(join(dir, ".whereiwas/AUTO.md"), "utf8");
 
 test("adapters: typed error and details become the reason; final assistant text is captured", () => {
 	assert.equal(extract({ error: "rate_limit", error_details: "5-hour limit" }, "StopFailure").reason, "rate_limit: 5-hour limit");
@@ -22,7 +22,7 @@ test("the last assistant message is recorded, redacted, and can be switched off"
 	assert.match(auto(dir), /Last assistant message \(claude\): Parser finished; key \[REDACTED\]/);
 
 	const off = project();
-	run(off, ["hook", "claude", "Stop"], { last_assistant_message: "private thoughts" }, { HANDOFF_LOG_ASSISTANT: "0" });
+	run(off, ["hook", "claude", "Stop"], { last_assistant_message: "private thoughts" }, { WHEREIWAS_LOG_ASSISTANT: "0" });
 	assert.doesNotMatch(auto(off), /private thoughts/);
 });
 
@@ -52,12 +52,12 @@ test("drift: no new commits is stated plainly", () => {
 	assert.match(start(dir, "codex"), /No commits since the last recorded session activity/);
 });
 
-test("STATE.md freshness: edits recorded after it was written mark it stale; edits to .handoff itself do not", () => {
+test("STATE.md freshness: edits recorded after it was written mark it stale; edits to .whereiwas itself do not", () => {
 	const dir = project();
-	const state = join(dir, ".handoff/STATE.md");
+	const state = join(dir, ".whereiwas/STATE.md");
 	const past = new Date(Date.now() - 3_600_000);
 	utimesSync(state, past, past);
-	run(dir, ["hook", "claude", "PostToolUse"], { tool_name: "Edit", tool_input: { file_path: ".handoff/STATE.md" } });
+	run(dir, ["hook", "claude", "PostToolUse"], { tool_name: "Edit", tool_input: { file_path: ".whereiwas/STATE.md" } });
 	assert.match(start(dir), /STATE\.md is current relative to recorded edits/);
 
 	run(dir, ["hook", "claude", "PostToolUse"], { tool_name: "Edit", tool_input: { file_path: "src/a.ts" } });
@@ -70,8 +70,8 @@ test("STATE.md freshness: edits recorded after it was written mark it stale; edi
 
 test("failure ledger: failures are grouped per tool and account, and `limit` records manual ones", () => {
 	const dir = project();
-	run(dir, ["hook", "claude", "StopFailure"], { error: "rate_limit", error_details: "5-hour limit" }, { HANDOFF_ACCOUNT: "work" });
-	run(dir, ["hook", "claude", "StopFailure"], { error: "rate_limit" }, { HANDOFF_ACCOUNT: "work" });
+	run(dir, ["hook", "claude", "StopFailure"], { error: "rate_limit", error_details: "5-hour limit" }, { WHEREIWAS_ACCOUNT: "work" });
+	run(dir, ["hook", "claude", "StopFailure"], { error: "rate_limit" }, { WHEREIWAS_ACCOUNT: "work" });
 	const manual = run(dir, ["limit", "codex", "--account", "personal", "--resets", "19:00"]);
 	assert.equal(manual.status, 0);
 
@@ -89,10 +89,10 @@ test("`limit` rejects unknown tools with a usage error", () => {
 
 test("injected context masks credential-shaped strings a model wrote into STATE.md, and says so", () => {
 	const dir = project();
-	writeFileSync(join(dir, ".handoff/STATE.md"), "# STATE\nDeploy with api_key=sk-test-abcdefghijklmnopqrstuvwxyz\n");
+	writeFileSync(join(dir, ".whereiwas/STATE.md"), "# STATE\nDeploy with api_key=sk-test-abcdefghijklmnopqrstuvwxyz\n");
 	const ctx = start(dir);
 	assert.doesNotMatch(ctx, /sk-test-abcdefghijklmnop/);
-	assert.match(ctx, /WARNING: 1 possible secret\(s\) in \.handoff files were masked/);
+	assert.match(ctx, /WARNING: 1 possible secret\(s\) in \.whereiwas files were masked/);
 });
 
 test("compaction restart is not reported as a cut-off session", () => {

@@ -8,12 +8,12 @@ Thumbs.db
 AGENTS.local.md
 .claude/settings.local.json
 
-# agent-handoff:start (managed; `agent-handoff uninstall` removes it)
-.handoff/
-.claude/skills/handoff/SKILL.md
+# whereiwas:start (managed; `whereiwas uninstall` removes it)
+.whereiwas/
+.claude/skills/whereiwas/SKILL.md
 .codex/hooks.json
 .gemini/settings.json
 .cursor/hooks.json
-.omp/skills/handoff/SKILL.md
-.omp/hooks/pre/handoff.ts
-# agent-handoff:end
+.omp/skills/whereiwas/SKILL.md
+.omp/hooks/pre/whereiwas.ts
+# whereiwas:end

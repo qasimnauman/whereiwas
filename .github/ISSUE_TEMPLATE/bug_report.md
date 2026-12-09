@@ -12,6 +12,6 @@ labels: bug
 
 **Steps to reproduce:**
 
-**Did `.handoff/LOG.jsonl` receive events? Did the new session show a "Handoff context" block?**
+**Did `.whereiwas/LOG.jsonl` receive events? Did the new session show a "Handoff context" block?**
 
 Please do not paste logs or prompts without checking them for private data first.

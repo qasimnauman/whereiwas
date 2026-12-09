@@ -1,4 +1,4 @@
-// `handoff.mjs doctor`: checks the install and, unlike a README, reports which tools have actually
+// `whereiwas.mjs doctor`: checks the install and, unlike a README, reports which tools have actually
 // delivered events here. All checks are local and read-only.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,7 +9,7 @@ const TOOL_FILES = {
 	codex: [".codex/hooks.json"],
 	gemini: [".gemini/settings.json"],
 	cursor: [".cursor/hooks.json"],
-	omp: [".omp/hooks/pre/handoff.ts"],
+	omp: [".omp/hooks/pre/whereiwas.ts"],
 };
 const HINTS = {
 	codex: "open /hooks inside Codex and trust the project hooks, and start Codex from the project root",
@@ -41,7 +41,7 @@ export function doctor() {
 	lines.push("", "Tools (configured = hook config found; seen = events actually received from a real session):");
 	const events = readEvents(5000);
 	for (const [tool, files] of Object.entries(TOOL_FILES)) {
-		const configured = files.some(f => existsSync(join(ROOT, f)) && readFileSync(join(ROOT, f), "utf8").includes("handoff"));
+		const configured = files.some(f => existsSync(join(ROOT, f)) && readFileSync(join(ROOT, f), "utf8").includes("whereiwas"));
 		const mine = events.filter(e => e.tool === tool);
 		if (!configured) add("[--]", `${tool}: not configured here`);
 		else if (!mine.length) add("[warn]", `${tool}: configured, never seen. ${HINTS[tool]}`);
@@ -52,13 +52,13 @@ export function doctor() {
 	if (git(["rev-parse", "--is-inside-work-tree"]) !== "true") {
 		add("[--]", "not a git repository; tracking and ignore checks skipped");
 	} else {
-		const recorded = [".handoff/LOG.jsonl", ".handoff/AUTO.md", ".handoff/RECOVERED.md", ".handoff/errors.log", ".handoff/config.json"];
+		const recorded = [".whereiwas/LOG.jsonl", ".whereiwas/AUTO.md", ".whereiwas/RECOVERED.md", ".whereiwas/errors.log", ".whereiwas/config.json"];
 		const tracked = git(["ls-files", ...recorded]).split("\n").filter(Boolean);
 		if (tracked.length) fail(`recorded data is tracked by git: ${tracked.join(", ")}. Run: git rm --cached <file>`);
 		else add("[ok]", "no recorded data is tracked by git");
-		if (git(["check-ignore", ".handoff/LOG.jsonl"])) add("[ok]", "LOG.jsonl is git-ignored");
-		else add("[warn]", "LOG.jsonl is not git-ignored; re-run `agent-handoff init` or add .handoff/LOG.jsonl to .gitignore");
-		if (git(["ls-files", ".handoff/STATE.md", ".handoff/TASKS.md"])) add("[warn]", "STATE.md/TASKS.md are tracked by git (shared mode). Review them before pushing");
+		if (git(["check-ignore", ".whereiwas/LOG.jsonl"])) add("[ok]", "LOG.jsonl is git-ignored");
+		else add("[warn]", "LOG.jsonl is not git-ignored; re-run `whereiwas init` or add .whereiwas/LOG.jsonl to .gitignore");
+		if (git(["ls-files", ".whereiwas/STATE.md", ".whereiwas/TASKS.md"])) add("[warn]", "STATE.md/TASKS.md are tracked by git (shared mode). Review them before pushing");
 	}
 	for (const [name, path] of [["STATE.md", PATHS.state], ["TASKS.md", PATHS.tasks], ["AUTO.md", PATHS.auto], ["RECOVERED.md", PATHS.recovered]]) {
 		if (!existsSync(path)) continue;

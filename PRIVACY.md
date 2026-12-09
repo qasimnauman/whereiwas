@@ -1,10 +1,10 @@
 # Privacy
 
-**agent-handoff collects no data. Everything it records stays in your project folder, on your machine, under your control.**
+**whereiwas collects no data. Everything it records stays in your project folder, on your machine, under your control.**
 
 ## What is stored, and where
 
-Only inside `<your project>/.handoff/`:
+Only inside `<your project>/.whereiwas/`:
 
 | File | Contents | Written by |
 | --- | --- | --- |
@@ -15,9 +15,9 @@ Only inside `<your project>/.handoff/`:
 | `errors.log` | Local errors from the script itself | hooks |
 | `config.json` | Your own settings (optional) | you |
 
-Installation also adds hook entries to your tools' config files, an instruction block to `AGENTS.md`, and a managed block to `.gitignore`. `agent-handoff uninstall` removes them.
+Installation also adds hook entries to your tools' config files, an instruction block to `AGENTS.md`, and a managed block to `.gitignore`. `whereiwas uninstall` removes them.
 
-On macOS and Linux, files in `.handoff/` are created readable by you only (`0600`, directory `0700`).
+On macOS and Linux, files in `.whereiwas/` are created readable by you only (`0600`, directory `0700`).
 
 ## What is never done
 
@@ -25,25 +25,25 @@ On macOS and Linux, files in `.handoff/` are created readable by you only (`0600
 - **No telemetry, analytics, crash reporting or update checks.**
 - **No accounts, no server, no API keys.** There is nothing to sign in to and nothing to send data to.
 - **No dependencies and no install-time scripts**, so there is no third-party code running on your machine, and installing the package executes nothing.
-- **No reading outside the project, with one exception.** The runtime reads its own `.handoff/` folder and runs read-only `git` commands in the project. The exception is recovery: after a session ended without a stop event, it reads the single transcript file that your tool reported in its hook payload (or one you name with `recover --file`) and keeps only the short redacted extract in `RECOVERED.md`. It never scans directories for transcripts and never modifies them.
+- **No reading outside the project, with one exception.** The runtime reads its own `.whereiwas/` folder and runs read-only `git` commands in the project. The exception is recovery: after a session ended without a stop event, it reads the single transcript file that your tool reported in its hook payload (or one you name with `recover --file`) and keeps only the short redacted extract in `RECOVERED.md`. It never scans directories for transcripts and never modifies them.
 
 These are enforced by tests that fail the build if network modules, `fetch`, a dependency or an install script appear: [`test/privacy.test.mjs`](test/privacy.test.mjs). You can also verify it yourself: the whole runtime is under 700 lines in [`runtime/`](runtime), and `init` copies it into your project as readable source.
 
 ## What does leave your machine
 
-agent-handoff itself sends nothing. But your AI tools talk to their providers, and agent-handoff feeds them text:
+whereiwas itself sends nothing. But your AI tools talk to their providers, and whereiwas feeds them text:
 
 - At session start, `STATE.md`, `TASKS.md`, `AUTO.md` and, after a cut-off session, `RECOVERED.md` are injected into the new session. That text goes to the model provider of **the tool you just opened**, which may be a different provider from the one that wrote it. This is the same as any file an agent reads. Credential-shaped strings are masked first, even if a model wrote them into `STATE.md`.
-- Hooks receive the data your tools already process (prompts, file paths, commands). agent-handoff stores a trimmed copy locally; it does not forward it.
+- Hooks receive the data your tools already process (prompts, file paths, commands). whereiwas stores a trimmed copy locally; it does not forward it.
 
 How the tools and providers handle that data is governed by their own policies, not this project.
 
 ## Your controls
 
-- **Stop recording prompts, commands or assistant replies:** `{ "logPrompts": false, "logCommands": false, "logAssistant": false }` in `.handoff/config.json`, or `HANDOFF_LOG_PROMPTS=0` / `HANDOFF_LOG_COMMANDS=0` / `HANDOFF_LOG_ASSISTANT=0`.
-- **Delete everything recorded:** `node .handoff/bin/handoff.mjs purge` (add `--all` for `STATE.md`, `TASKS.md`, config).
-- **Remove the tool:** `agent-handoff uninstall --purge`.
-- **Keep it off git:** the default install git-ignores all of `.handoff/`. `--share` commits only `STATE.md`, `TASKS.md` and the runtime, never the log. Review `STATE.md` before committing it anywhere public.
+- **Stop recording prompts, commands or assistant replies:** `{ "logPrompts": false, "logCommands": false, "logAssistant": false }` in `.whereiwas/config.json`, or `WHEREIWAS_LOG_PROMPTS=0` / `WHEREIWAS_LOG_COMMANDS=0` / `WHEREIWAS_LOG_ASSISTANT=0`.
+- **Delete everything recorded:** `node .whereiwas/bin/whereiwas.mjs purge` (add `--all` for `STATE.md`, `TASKS.md`, config).
+- **Remove the tool:** `whereiwas uninstall --purge`.
+- **Keep it off git:** the default install git-ignores all of `.whereiwas/`. `--share` commits only `STATE.md`, `TASKS.md` and the runtime, never the log. Review `STATE.md` before committing it anywhere public.
 
 ## Limits of redaction
 

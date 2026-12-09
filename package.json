@@ -1,12 +1,12 @@
 {
-	"name": "agent-handoff",
+	"name": "whereiwas",
 	"version": "0.1.0",
 	"description": "Local-only session handoff between AI coding agents (Claude Code, Codex, Gemini CLI, Cursor, omp) and accounts.",
 	"type": "module",
 	"license": "MIT",
 	"author": "qasimnauman",
 	"bin": {
-		"agent-handoff": "bin/agent-handoff.mjs"
+		"whereiwas": "bin/whereiwas.mjs"
 	},
 	"files": ["bin", "src", "runtime", "templates", "LICENSE", "README.md", "PRIVACY.md"],
 	"engines": {
@@ -14,7 +14,7 @@
 	},
 	"scripts": {
 		"test": "node --test",
-		"dogfood": "node bin/agent-handoff.mjs init"
+		"dogfood": "node bin/whereiwas.mjs init"
 	},
 	"keywords": ["ai", "agents", "claude-code", "codex", "gemini-cli", "cursor", "context", "handoff", "local-first", "privacy"]
 }

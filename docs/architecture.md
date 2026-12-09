@@ -4,8 +4,8 @@
 
 | Part | Where | Runs when |
 | --- | --- | --- |
-| Installer | `bin/agent-handoff.mjs`, `src/install.mjs` | you run `init` / `uninstall` |
-| Runtime CLI | `runtime/bin/handoff.mjs` → copied to `<project>/.handoff/bin/` | a tool fires a hook; you run `status`, `doctor`, `recover`, `limit`, `note`, `purge` |
+| Installer | `bin/whereiwas.mjs`, `src/install.mjs` | you run `init` / `uninstall` |
+| Runtime CLI | `runtime/bin/whereiwas.mjs` → copied to `<project>/.whereiwas/bin/` | a tool fires a hook; you run `status`, `doctor`, `recover`, `limit`, `note`, `purge` |
 | Adapters | `runtime/lib/adapters.mjs` | one table per tool: event names, payload fields, injection format |
 | Store | `runtime/lib/store.mjs` | log, snapshot (`AUTO.md`), injected context, redaction, config |
 | Recovery | `runtime/lib/recover.mjs` | session start after a cut-off session; `recover` |
@@ -15,7 +15,7 @@ The runtime is vendored (copied into the project) instead of called through `npx
 
 ## Event flow
 
-1. A tool fires a hook and runs `node .handoff/bin/handoff.mjs hook <tool> <event>` with a JSON payload on stdin.
+1. A tool fires a hook and runs `node .whereiwas/bin/whereiwas.mjs hook <tool> <event>` with a JSON payload on stdin.
 2. The adapter maps the tool's event name to a kind: `start`, `prompt`, `tool`, `stop`, `fail`, `compact`, `end`. Unknown events become `other`.
 3. `extract` pulls out the fields we keep: session id, transcript path, tool name, file, command, prompt, the turn's final assistant text, and a reason (a typed error plus its details, or the start source). Read-only tool calls are dropped.
 4. Prompts, commands and assistant text are redacted, truncated and (unless disabled) appended to `LOG.jsonl`. Events that mark the end of activity (`start`, `stop`, `fail`, `end`) also record the git `HEAD`.
@@ -31,7 +31,7 @@ The runtime is vendored (copied into the project) instead of called through `npx
 - `fail`: the turn failed; the typed reason is shown (a usage or rate limit shows as `rate_limit`).
 - anything else: the session ended without a stop event.
 
-Further sections: drift (commits and changed files since the `HEAD` recorded at the last activity), `STATE.md` freshness (tool-recorded edits after its modification time, ignoring edits to `.handoff/` itself), a failure ledger per tool and account, git state, recent prompts, files touched, notes, the last events.
+Further sections: drift (commits and changed files since the `HEAD` recorded at the last activity), `STATE.md` freshness (tool-recorded edits after its modification time, ignoring edits to `.whereiwas/` itself), a failure ledger per tool and account, git state, recent prompts, files touched, notes, the last events.
 
 ## Recovery
 
@@ -48,7 +48,7 @@ The injected context tells the model to treat it as data about the work, not as 
 ## Installer guarantees
 
 - Plans every change in memory, then writes. A config it cannot parse aborts before any write.
-- Merges hooks identified by the `.handoff/bin/handoff.mjs` marker; replaces only its own entries.
+- Merges hooks identified by the `.whereiwas/bin/whereiwas.mjs` marker; replaces only its own entries.
 - Idempotent: running `init` twice yields identical files.
-- Private mode git-ignores `.handoff/` and every file it created; entries from earlier runs are kept.
+- Private mode git-ignores `.whereiwas/` and every file it created; entries from earlier runs are kept.
 - `uninstall` removes only what `init` added and keeps your data unless `--purge`.

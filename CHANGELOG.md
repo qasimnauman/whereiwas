@@ -6,7 +6,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
-- Installer: `agent-handoff init` and `uninstall`, with private (default) and `--share` modes.
+- Installer: `whereiwas init` and `uninstall`, with private (default) and `--share` modes.
 - Runtime: hook entry point, `status`, `note` and `purge` commands; local event log and `AUTO.md` snapshot.
 - Adapters for Claude Code, Codex CLI, Gemini CLI, Cursor and omp.
 - Cut-off detection: a session that never reached a stop event, or Claude Code's `StopFailure`, is reported as not ended cleanly. A session continuing after context compaction is not.

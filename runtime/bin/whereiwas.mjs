@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// agent-handoff runtime. Vendored into a project's .handoff/ directory by `agent-handoff init`.
+// whereiwas runtime. Vendored into a project's .whereiwas/ directory by `whereiwas init`.
 // Zero dependencies, no network access, nothing leaves the machine.
 //
-//   handoff.mjs hook <tool> <event>      hook entry point; JSON payload on stdin
-//   handoff.mjs status                   refresh AUTO.md and print the full handoff context
-//   handoff.mjs doctor                   check the install and which tools have actually delivered events
-//   handoff.mjs recover [--file <path>]  rebuild RECOVERED.md from a tool transcript (default: the last one a hook reported)
-//   handoff.mjs limit <tool> [--account <label>] [--resets "<text>"]   record that a tool hit a usage limit
-//   handoff.mjs note "<text>"            record a manual note (e.g. why you are switching)
-//   handoff.mjs purge [--all]            delete recorded data (--all also STATE.md, TASKS.md, config.json)
+//   whereiwas.mjs hook <tool> <event>      hook entry point; JSON payload on stdin
+//   whereiwas.mjs status                   refresh AUTO.md and print the full handoff context
+//   whereiwas.mjs doctor                   check the install and which tools have actually delivered events
+//   whereiwas.mjs recover [--file <path>]  rebuild RECOVERED.md from a tool transcript (default: the last one a hook reported)
+//   whereiwas.mjs limit <tool> [--account <label>] [--resets "<text>"]   record that a tool hit a usage limit
+//   whereiwas.mjs note "<text>"            record a manual note (e.g. why you are switching)
+//   whereiwas.mjs purge [--all]            delete recorded data (--all also STATE.md, TASKS.md, config.json)
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { defaultResponse, extract, kindOf, startResponse, TOOLS } from "../lib/adapters.mjs";
 import { doctor } from "../lib/doctor.mjs";
@@ -19,7 +19,7 @@ import { appendEvent, buildContext, clip, gitHead, loadConfig, PATHS, PRIVATE_FI
 const READ_ONLY = /^(read|view|grep|glob|find|ls|list|search|web|fetch|todo|task|cat)/i;
 
 const compact = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== ""));
-const account = () => (process.env.HANDOFF_ACCOUNT ? clip(process.env.HANDOFF_ACCOUNT, 60) : undefined);
+const account = () => (process.env.WHEREIWAS_ACCOUNT ? clip(process.env.WHEREIWAS_ACCOUNT, 60) : undefined);
 
 function readStdin() {
 	try {
@@ -146,7 +146,7 @@ try {
 			break;
 		}
 		default:
-			process.stderr.write("usage: handoff.mjs hook <tool> <event> | status | doctor | recover [--file p] | limit <tool> | note <text> | purge [--all]\n");
+			process.stderr.write("usage: whereiwas.mjs hook <tool> <event> | status | doctor | recover [--file p] | limit <tool> | note <text> | purge [--all]\n");
 			process.exitCode = 1;
 	}
 } catch (err) {
@@ -159,7 +159,7 @@ try {
 		// A broken hook must never break the host tool.
 		process.exitCode = 0;
 	} else {
-		process.stderr.write(`handoff: ${err.message}\n`);
+		process.stderr.write(`whereiwas: ${err.message}\n`);
 		process.exitCode = 1;
 	}
 }

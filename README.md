@@ -1,10 +1,12 @@
-# agent-handoff
+# whereiwas
 
-Keep working when you hit a usage limit. `agent-handoff` keeps one record of what you were doing in a project, so you can continue in a different AI coding tool or on a different account without re-explaining anything.
+> Where was I? Your AI coding session, picked up in any tool or account.
+
+Keep working when you hit a usage limit. `whereiwas` keeps one record of what you were doing in a project, so you can continue in a different AI coding tool or on a different account without re-explaining anything.
 
 - **Local only.** Nothing is sent anywhere. No telemetry, no network code, no dependencies. See [PRIVACY.md](PRIVACY.md).
 - **Tool neutral.** Works with Claude Code, Codex CLI, Gemini CLI, Cursor and [omp](https://github.com/can1357/oh-my-pi).
-- **Plain files.** State is Markdown and JSONL inside the project's `.handoff/` folder. Read it, edit it, delete it.
+- **Plain files.** State is Markdown and JSONL inside the project's `.whereiwas/` folder. Read it, edit it, delete it.
 
 > Status: **alpha**. The core is covered by tests, and transcript recovery was checked against a real Claude Code transcript. The hook wiring for each tool has not yet been verified in real sessions; `doctor` tells you what each tool has actually delivered on your machine. See [docs/tools.md](docs/tools.md).
 
@@ -16,7 +18,7 @@ You are deep in a task when the 5-hour or weekly limit hits. You switch to anoth
 
 ```mermaid
 flowchart LR
-  A[Claude Code] -- hook events --> H[.handoff/bin/handoff.mjs]
+  A[Claude Code] -- hook events --> H[.whereiwas/bin/whereiwas.mjs]
   B[Codex / Gemini / Cursor / omp] -- hook events --> H
   H --> L[(LOG.jsonl)]
   H --> U[AUTO.md]
@@ -29,7 +31,7 @@ flowchart LR
 ```
 
 - **Hooks record facts** (cheap, deterministic, no model tokens): which tool was last active, files touched, recent prompts, each turn's final reply, git state, and whether the last session ended cleanly or was cut off.
-- **Models record intent** in `STATE.md` and `TASKS.md`: goal, current task, next steps, decisions. The installed `AGENTS.md` block and the `handoff` skill tell them when to update it.
+- **Models record intent** in `STATE.md` and `TASKS.md`: goal, current task, next steps, decisions. The installed `AGENTS.md` block and the `whereiwas` skill tell them when to update it.
 - **After a hard cutoff** the model never got to write anything, so the next session rebuilds what it can from the dead session's own transcript: last requests, files edited, commands run, open todos. That extract is marked untrusted.
 - **At session start** the hook injects all of it into the new session, whichever tool or account you opened.
 
@@ -48,15 +50,15 @@ What the next session is told, beyond your notes:
 Requires Node.js 20 or newer. Until the package is published, run it from a clone:
 
 ```sh
-git clone <this repository> agent-handoff
-node agent-handoff/bin/agent-handoff.mjs init --dir /path/to/your/project
+git clone <this repository> whereiwas
+node whereiwas/bin/whereiwas.mjs init --dir /path/to/your/project
 ```
 
-Once published: `npx agent-handoff init` inside your project.
+Once published: `npx whereiwas init` inside your project.
 
 ```sh
-agent-handoff init [--tools claude,codex,gemini,cursor,omp] [--share] [--dir <path>]
-agent-handoff uninstall [--purge] [--dir <path>]
+whereiwas init [--tools claude,codex,gemini,cursor,omp] [--share] [--dir <path>]
+whereiwas uninstall [--purge] [--dir <path>]
 ```
 
 `init` is safe to re-run. It merges into existing hook configs without overwriting your own hooks, refuses to touch a config it cannot parse, and changes nothing until every file has been planned.
@@ -67,7 +69,7 @@ agent-handoff uninstall [--purge] [--dir <path>]
 
 | | Private (default) | `--share` |
 | --- | --- | --- |
-| `.handoff/` and generated configs | git-ignored, stay on your machine | committed, so teammates get the same setup |
+| `.whereiwas/` and generated configs | git-ignored, stay on your machine | committed, so teammates get the same setup |
 | `STATE.md`, `TASKS.md` | git-ignored | committed |
 | `LOG.jsonl`, `AUTO.md`, `RECOVERED.md` | git-ignored | git-ignored |
 | Claude Code hooks go to | `.claude/settings.local.json` | `.claude/settings.json` |
@@ -79,27 +81,27 @@ Shared mode puts your task notes in git. Do not use it in a public repository un
 Mostly nothing: hooks run automatically. Commands inside the project:
 
 ```sh
-node .handoff/bin/handoff.mjs status                 # refresh AUTO.md and print the full handoff context
-node .handoff/bin/handoff.mjs doctor                 # which tools have really delivered events; privacy and secret checks
-node .handoff/bin/handoff.mjs recover [--file <p>]   # rebuild RECOVERED.md from a transcript on demand
-node .handoff/bin/handoff.mjs limit codex --account work --resets "19:00"   # record a limit a tool did not report
-node .handoff/bin/handoff.mjs note "why I stopped"
-node .handoff/bin/handoff.mjs purge [--all]          # delete recorded data (--all: also STATE.md, TASKS.md, config)
+node .whereiwas/bin/whereiwas.mjs status                 # refresh AUTO.md and print the full handoff context
+node .whereiwas/bin/whereiwas.mjs doctor                 # which tools have really delivered events; privacy and secret checks
+node .whereiwas/bin/whereiwas.mjs recover [--file <p>]   # rebuild RECOVERED.md from a transcript on demand
+node .whereiwas/bin/whereiwas.mjs limit codex --account work --resets "19:00"   # record a limit a tool did not report
+node .whereiwas/bin/whereiwas.mjs note "why I stopped"
+node .whereiwas/bin/whereiwas.mjs purge [--all]          # delete recorded data (--all: also STATE.md, TASKS.md, config)
 ```
 
-Set `HANDOFF_ACCOUNT=work` (any label) before launching a tool to record which account was active. Nothing detects the account automatically.
+Set `WHEREIWAS_ACCOUNT=work` (any label) before launching a tool to record which account was active. Nothing detects the account automatically.
 
 Switching tools without hooks (a web chat, for example)? Paste the output of `status`.
 
 ## Configuration
 
-Optional `.handoff/config.json`:
+Optional `.whereiwas/config.json`:
 
 ```json
 { "logPrompts": false, "logCommands": false, "logAssistant": false }
 ```
 
-All default to `true`. The environment variables `HANDOFF_LOG_PROMPTS=0`, `HANDOFF_LOG_COMMANDS=0` and `HANDOFF_LOG_ASSISTANT=0` override the file.
+All default to `true`. The environment variables `WHEREIWAS_LOG_PROMPTS=0`, `WHEREIWAS_LOG_COMMANDS=0` and `WHEREIWAS_LOG_ASSISTANT=0` override the file.
 
 ## Limitations
 

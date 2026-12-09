@@ -11,14 +11,14 @@ const json = (dir, rel) => JSON.parse(read(dir, rel));
 
 test("init wires every tool, privately by default", () => {
 	const dir = project();
-	for (const f of [".handoff/bin/handoff.mjs", ".handoff/lib/store.mjs", ".handoff/STATE.md", ".handoff/TASKS.md", ".codex/hooks.json", ".gemini/settings.json", ".cursor/hooks.json", ".omp/hooks/pre/handoff.ts", ".claude/skills/handoff/SKILL.md", ".omp/skills/handoff/SKILL.md", "GEMINI.md", "CLAUDE.md"]) {
+	for (const f of [".whereiwas/bin/whereiwas.mjs", ".whereiwas/lib/store.mjs", ".whereiwas/STATE.md", ".whereiwas/TASKS.md", ".codex/hooks.json", ".gemini/settings.json", ".cursor/hooks.json", ".omp/hooks/pre/whereiwas.ts", ".claude/skills/whereiwas/SKILL.md", ".omp/skills/whereiwas/SKILL.md", "GEMINI.md", "CLAUDE.md"]) {
 		assert.ok(existsSync(join(dir, f)), `${f} should exist`);
 	}
 	assert.ok(json(dir, ".claude/settings.local.json").hooks.SessionStart, "claude hooks go to the local settings file");
 	assert.ok(!existsSync(join(dir, ".claude/settings.json")));
-	assert.match(read(dir, "AGENTS.md"), /agent-handoff:start/);
+	assert.match(read(dir, "AGENTS.md"), /whereiwas:start/);
 	const ignore = read(dir, ".gitignore");
-	assert.match(ignore, /^\.handoff\/$/m);
+	assert.match(ignore, /^\.whereiwas\/$/m);
 	assert.match(ignore, /^\.codex\/hooks\.json$/m);
 });
 
@@ -36,7 +36,7 @@ test("Codex SessionStart gets a raised context limit so the handoff context is n
 });
 
 test("share mode ignores recovered transcript extracts as recorded data", () => {
-	assert.match(read(project({ share: true }), ".gitignore"), /^\.handoff\/RECOVERED\.md$/m);
+	assert.match(read(project({ share: true }), ".gitignore"), /^\.whereiwas\/RECOVERED\.md$/m);
 });
 
 test("existing user hooks and settings survive init and uninstall", () => {
@@ -60,7 +60,7 @@ test("an unparseable config aborts the run before anything is written", () => {
 	ensureDir(join(dir, ".gemini"));
 	writeFileSync(join(dir, ".gemini/settings.json"), "{ // comment\n}");
 	assert.throws(() => init({ dir }), /not plain JSON/);
-	assert.ok(!existsSync(join(dir, ".handoff")));
+	assert.ok(!existsSync(join(dir, ".whereiwas")));
 	assert.ok(!existsSync(join(dir, "AGENTS.md")));
 });
 
@@ -68,32 +68,32 @@ test("share mode commits configs and runtime, and ignores only recorded data", (
 	const dir = project({ share: true });
 	assert.ok(json(dir, ".claude/settings.json").hooks.SessionStart);
 	const ignore = read(dir, ".gitignore");
-	assert.match(ignore, /^\.handoff\/LOG\.jsonl$/m);
-	assert.doesNotMatch(ignore, /^\.handoff\/$/m);
+	assert.match(ignore, /^\.whereiwas\/LOG\.jsonl$/m);
+	assert.doesNotMatch(ignore, /^\.whereiwas\/$/m);
 });
 
 test("AGENTS.md keeps existing content and uninstall removes only our block", () => {
 	const dir = tempDir();
 	writeFileSync(join(dir, "AGENTS.md"), "# My rules\n\nBe kind.\n");
 	init({ dir, tools: ["codex"] });
-	assert.match(read(dir, "AGENTS.md"), /# My rules[\s\S]*agent-handoff:start/);
+	assert.match(read(dir, "AGENTS.md"), /# My rules[\s\S]*whereiwas:start/);
 	uninstall({ dir });
 	assert.equal(read(dir, "AGENTS.md"), "# My rules\n\nBe kind.\n");
 });
 
 test("uninstall keeps your data unless --purge", () => {
 	const dir = project();
-	writeFileSync(join(dir, ".handoff/STATE.md"), "my notes");
+	writeFileSync(join(dir, ".whereiwas/STATE.md"), "my notes");
 	let r = uninstall({ dir });
 	assert.ok(r.keptData);
-	assert.equal(read(dir, ".handoff/STATE.md"), "my notes");
-	assert.ok(!existsSync(join(dir, ".handoff/bin")));
+	assert.equal(read(dir, ".whereiwas/STATE.md"), "my notes");
+	assert.ok(!existsSync(join(dir, ".whereiwas/bin")));
 	assert.ok(!existsSync(join(dir, ".codex/hooks.json")));
-	assert.ok(!existsSync(join(dir, ".claude/skills/handoff")));
+	assert.ok(!existsSync(join(dir, ".claude/skills/whereiwas")));
 
 	init({ dir });
 	r = uninstall({ dir, purge: true });
-	assert.ok(!existsSync(join(dir, ".handoff")));
+	assert.ok(!existsSync(join(dir, ".whereiwas")));
 });
 
 test("unknown tools are rejected", () => {
@@ -101,7 +101,7 @@ test("unknown tools are rejected", () => {
 });
 
 test("the package CLI reports bad input with a non-zero exit", () => {
-	const cli = join(REPO, "bin/agent-handoff.mjs");
+	const cli = join(REPO, "bin/whereiwas.mjs");
 	assert.equal(spawnSync(process.execPath, [cli, "--help"]).status, 0);
 	const bad = spawnSync(process.execPath, [cli, "init", "--tools", "bogus", "--dir", tempDir()], { encoding: "utf8" });
 	assert.equal(bad.status, 1);

@@ -31,15 +31,15 @@ test("doctor fails when recorded data is tracked by git, and passes when it is i
 	assert.match(r.stdout, /no recorded data is tracked by git/);
 	assert.match(r.stdout, /LOG\.jsonl is git-ignored/);
 
-	git(dir, "add", "-f", ".handoff/LOG.jsonl");
+	git(dir, "add", "-f", ".whereiwas/LOG.jsonl");
 	r = run(dir, ["doctor"]);
 	assert.equal(r.status, 1);
-	assert.match(r.stdout, /recorded data is tracked by git: \.handoff\/LOG\.jsonl/);
+	assert.match(r.stdout, /recorded data is tracked by git: \.whereiwas\/LOG\.jsonl/);
 });
 
 test("doctor warns about secrets in handoff files but does not fail", () => {
 	const dir = project();
-	writeFileSync(join(dir, ".handoff/TASKS.md"), "- deploy with password=hunter2hunter2\n");
+	writeFileSync(join(dir, ".whereiwas/TASKS.md"), "- deploy with password=hunter2hunter2\n");
 	const r = run(dir, ["doctor"]);
 	assert.equal(r.status, 0);
 	assert.match(r.stdout, /TASKS\.md contains something that looks like a secret/);

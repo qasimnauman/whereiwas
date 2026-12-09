@@ -60,22 +60,22 @@ test("a failed turn is reported with its reason", () => {
 
 test("hooks never fail the host tool: garbage input and unknown tools exit 0", () => {
 	const dir = project();
-	const garbage = spawnSync(process.execPath, [join(dir, ".handoff/bin/handoff.mjs"), "hook", "claude", "Stop"], { input: "not json{", encoding: "utf8" });
+	const garbage = spawnSync(process.execPath, [join(dir, ".whereiwas/bin/whereiwas.mjs"), "hook", "claude", "Stop"], { input: "not json{", encoding: "utf8" });
 	assert.equal(garbage.status, 0);
 	assert.equal(run(dir, ["hook", "nosuchtool", "Stop"], {}).status, 0);
-	assert.ok(existsSync(join(dir, ".handoff/errors.log")), "the failure is recorded locally");
+	assert.ok(existsSync(join(dir, ".whereiwas/errors.log")), "the failure is recorded locally");
 });
 
 test("config and env switches stop prompts and commands being recorded", () => {
 	const dir = project();
-	writeFileSync(join(dir, ".handoff/config.json"), JSON.stringify({ logPrompts: false }));
+	writeFileSync(join(dir, ".whereiwas/config.json"), JSON.stringify({ logPrompts: false }));
 	run(dir, ["hook", "claude", "UserPromptSubmit"], { prompt: "secret plan" });
 	run(dir, ["hook", "claude", "PostToolUse"], { tool_name: "Bash", tool_input: { command: "ls private" } });
 	let log = events(dir);
 	assert.equal(log[0].prompt, undefined);
 	assert.equal(log[1].command, "ls private");
 
-	run(dir, ["hook", "claude", "PostToolUse"], { tool_name: "Bash", tool_input: { command: "ls other" } }, { HANDOFF_LOG_COMMANDS: "0" });
+	run(dir, ["hook", "claude", "PostToolUse"], { tool_name: "Bash", tool_input: { command: "ls other" } }, { WHEREIWAS_LOG_COMMANDS: "0" });
 	log = events(dir);
 	assert.equal(log.at(-1).command, undefined);
 });
@@ -83,17 +83,17 @@ test("config and env switches stop prompts and commands being recorded", () => {
 test("purge deletes recorded data; --all also deletes STATE.md", () => {
 	const dir = project();
 	run(dir, ["hook", "claude", "Stop"], {});
-	assert.ok(existsSync(join(dir, ".handoff/LOG.jsonl")));
+	assert.ok(existsSync(join(dir, ".whereiwas/LOG.jsonl")));
 	run(dir, ["purge"]);
-	assert.ok(!existsSync(join(dir, ".handoff/LOG.jsonl")));
-	assert.ok(!existsSync(join(dir, ".handoff/AUTO.md")));
-	assert.ok(existsSync(join(dir, ".handoff/STATE.md")));
+	assert.ok(!existsSync(join(dir, ".whereiwas/LOG.jsonl")));
+	assert.ok(!existsSync(join(dir, ".whereiwas/AUTO.md")));
+	assert.ok(existsSync(join(dir, ".whereiwas/STATE.md")));
 	run(dir, ["purge", "--all"]);
-	assert.ok(!existsSync(join(dir, ".handoff/STATE.md")));
+	assert.ok(!existsSync(join(dir, ".whereiwas/STATE.md")));
 });
 
 test("recorded files are private to the owner on POSIX", { skip: process.platform === "win32" }, () => {
 	const dir = project();
 	run(dir, ["hook", "claude", "Stop"], {});
-	assert.equal(statSync(join(dir, ".handoff/LOG.jsonl")).mode & 0o077, 0);
+	assert.equal(statSync(join(dir, ".whereiwas/LOG.jsonl")).mode & 0o077, 0);
 });

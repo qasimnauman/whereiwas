@@ -12,7 +12,7 @@ Include what you found, how to reproduce it, and the version. You should get an 
 
 ## What counts as a vulnerability
 
-- Anything that makes agent-handoff send data off the machine, which contradicts [PRIVACY.md](PRIVACY.md)
+- Anything that makes whereiwas send data off the machine, which contradicts [PRIVACY.md](PRIVACY.md)
 - Writing outside the project directory, or following paths from untrusted hook payloads
 - Recording credentials that the redaction should catch, in a way that is easy to trigger
 - Code execution from untrusted input (hook payloads, config files, `AGENTS.md` blocks)
