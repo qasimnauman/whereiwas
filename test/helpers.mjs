@@ -46,4 +46,9 @@ export function snapshot(dir) {
 	return out;
 }
 
+/** Run git in `dir` with a throwaway identity. */
+export function git(dir, ...args) {
+	return spawnSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], { cwd: dir, encoding: "utf8" });
+}
+
 export const ensureDir = d => mkdirSync(d, { recursive: true });

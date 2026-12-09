@@ -29,6 +29,16 @@ test("init is idempotent", () => {
 	assert.deepEqual(snapshot(dir), first);
 });
 
+test("Codex SessionStart gets a raised context limit so the handoff context is not truncated", () => {
+	const hooks = json(project(), ".codex/hooks.json").hooks;
+	assert.equal(hooks.SessionStart[0].hooks[0].additionalContextLimit, 4000);
+	assert.equal(hooks.PostToolUse[0].hooks[0].additionalContextLimit, undefined);
+});
+
+test("share mode ignores recovered transcript extracts as recorded data", () => {
+	assert.match(read(project({ share: true }), ".gitignore"), /^\.handoff\/RECOVERED\.md$/m);
+});
+
 test("existing user hooks and settings survive init and uninstall", () => {
 	const dir = tempDir();
 	ensureDir(join(dir, ".claude"));
