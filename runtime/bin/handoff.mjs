@@ -2,18 +2,24 @@
 // agent-handoff runtime. Vendored into a project's .handoff/ directory by `agent-handoff init`.
 // Zero dependencies, no network access, nothing leaves the machine.
 //
-//   handoff.mjs hook <tool> <event>   hook entry point; JSON payload on stdin
-//   handoff.mjs status                refresh AUTO.md and print the full handoff context
-//   handoff.mjs note "<text>"         record a manual note (e.g. why you are switching)
-//   handoff.mjs purge [--all]         delete recorded data (--all also STATE.md, TASKS.md, config.json)
-import { appendFileSync, readFileSync } from "node:fs";
+//   handoff.mjs hook <tool> <event>      hook entry point; JSON payload on stdin
+//   handoff.mjs status                   refresh AUTO.md and print the full handoff context
+//   handoff.mjs doctor                   check the install and which tools have actually delivered events
+//   handoff.mjs recover [--file <path>]  rebuild RECOVERED.md from a tool transcript (default: the last one a hook reported)
+//   handoff.mjs limit <tool> [--account <label>] [--resets "<text>"]   record that a tool hit a usage limit
+//   handoff.mjs note "<text>"            record a manual note (e.g. why you are switching)
+//   handoff.mjs purge [--all]            delete recorded data (--all also STATE.md, TASKS.md, config.json)
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { defaultResponse, extract, kindOf, startResponse, TOOLS } from "../lib/adapters.mjs";
-import { appendEvent, buildContext, clip, loadConfig, PATHS, purge, redact, writeAuto } from "../lib/store.mjs";
+import { doctor } from "../lib/doctor.mjs";
+import { lastTranscript, recoverTranscript, refreshRecovered } from "../lib/recover.mjs";
+import { appendEvent, buildContext, clip, gitHead, loadConfig, PATHS, PRIVATE_FILE, purge, readEvents, redact, writeAuto } from "../lib/store.mjs";
 
 // Tools whose calls change nothing; logging them only adds noise.
 const READ_ONLY = /^(read|view|grep|glob|find|ls|list|search|web|fetch|todo|task|cat)/i;
 
 const compact = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== ""));
+const account = () => (process.env.HANDOFF_ACCOUNT ? clip(process.env.HANDOFF_ACCOUNT, 60) : undefined);
 
 function readStdin() {
 	try {
@@ -43,29 +49,69 @@ function hook(tool, event) {
 	let response = defaultResponse(tool, event);
 	if (kind === "tool" && x.toolName && READ_ONLY.test(x.toolName)) return respond(response);
 
-	// Rebuild AUTO.md before logging the new start, so it describes the previous session.
-	if (kind === "start") writeAuto();
+	// Rebuild AUTO.md (and any recovery) before logging the new start, so they describe the previous session.
+	if (kind === "start") {
+		const compacting = x.reason === "compact";
+		writeAuto({ compacting });
+		if (!compacting) refreshRecovered();
+	}
 
+	const marksEnd = kind === "start" || kind === "stop" || kind === "fail" || kind === "end";
 	appendEvent(
 		compact({
 			ts: new Date().toISOString(),
 			tool,
 			event,
 			kind,
-			account: process.env.HANDOFF_ACCOUNT && clip(process.env.HANDOFF_ACCOUNT, 60),
+			account: account(),
 			session: x.session,
 			transcript: x.transcript,
 			name: x.toolName,
 			file: x.file,
 			command: cfg.logCommands && x.command ? clip(redact(x.command), 200) : undefined,
 			prompt: cfg.logPrompts && x.prompt ? clip(redact(x.prompt), 400) : undefined,
+			assistant: cfg.logAssistant && x.assistant ? clip(redact(x.assistant), 500) : undefined,
 			reason: x.reason,
+			head: marksEnd ? gitHead() : undefined,
 		}),
 	);
 
 	if (kind === "stop" || kind === "fail" || kind === "compact" || kind === "end") writeAuto();
 	if (kind === "start") response = startResponse(tool, buildContext()) ?? response;
 	respond(response);
+}
+
+function flagValue(args, name) {
+	const i = args.indexOf(name);
+	return i === -1 ? undefined : args[i + 1];
+}
+
+function recoverCommand(args) {
+	const path = flagValue(args, "--file") ?? lastTranscript(readEvents(2000));
+	if (!path) throw new Error("no transcript path is known yet. Pass --file <transcript.jsonl>");
+	const text = recoverTranscript(path);
+	if (!text) throw new Error(`nothing recoverable in ${path}`);
+	writeFileSync(PATHS.recovered, text, PRIVATE_FILE);
+	process.stdout.write(text);
+}
+
+function limitCommand(args) {
+	const [tool] = args;
+	if (!TOOLS.includes(tool)) throw new Error(`usage: limit <${TOOLS.join("|")}> [--account <label>] [--resets "<text>"]`);
+	const resets = flagValue(args, "--resets");
+	const acct = flagValue(args, "--account");
+	appendEvent(
+		compact({
+			ts: new Date().toISOString(),
+			tool,
+			event: "manual-limit",
+			kind: "fail",
+			account: acct ? clip(acct, 60) : account(),
+			reason: `rate_limit${resets ? `, resets ${clip(redact(resets), 40)}` : ""} (recorded manually)`,
+			head: gitHead(),
+		}),
+	);
+	writeAuto();
 }
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -78,9 +124,21 @@ try {
 			writeAuto();
 			process.stdout.write(`${buildContext()}\n`);
 			break;
+		case "doctor": {
+			const r = doctor();
+			process.stdout.write(`${r.text}\n`);
+			process.exitCode = r.ok ? 0 : 1;
+			break;
+		}
+		case "recover":
+			recoverCommand(args);
+			break;
+		case "limit":
+			limitCommand(args);
+			break;
 		case "note":
 			if (!args.length) throw new Error('usage: note "<text>"');
-			appendEvent({ ts: new Date().toISOString(), tool: "manual", kind: "note", account: process.env.HANDOFF_ACCOUNT && clip(process.env.HANDOFF_ACCOUNT, 60), text: clip(redact(args.join(" ")), 500) });
+			appendEvent({ ts: new Date().toISOString(), tool: "manual", kind: "note", account: account(), text: clip(redact(args.join(" ")), 500) });
 			break;
 		case "purge": {
 			const removed = purge(args.includes("--all"));
@@ -88,15 +146,20 @@ try {
 			break;
 		}
 		default:
-			process.stderr.write("usage: handoff.mjs hook <tool> <event> | status | note <text> | purge [--all]\n");
+			process.stderr.write("usage: handoff.mjs hook <tool> <event> | status | doctor | recover [--file p] | limit <tool> | note <text> | purge [--all]\n");
 			process.exitCode = 1;
 	}
 } catch (err) {
-	try {
-		appendFileSync(PATHS.errors, `${new Date().toISOString()} ${cmd} ${err?.stack ?? err}\n`, { mode: 0o600 });
-	} catch {
-		// Nothing left to try.
+	if (cmd === "hook") {
+		try {
+			appendFileSync(PATHS.errors, `${new Date().toISOString()} ${cmd} ${err?.stack ?? err}\n`, PRIVATE_FILE);
+		} catch {
+			// Nothing left to try.
+		}
+		// A broken hook must never break the host tool.
+		process.exitCode = 0;
+	} else {
+		process.stderr.write(`handoff: ${err.message}\n`);
+		process.exitCode = 1;
 	}
-	// A broken hook must never break the host tool.
-	process.exitCode = cmd === "hook" ? 0 : 1;
 }

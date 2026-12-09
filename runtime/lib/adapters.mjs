@@ -50,17 +50,21 @@ export function kindOf(tool, event) {
 
 const str = v => (typeof v === "string" && v ? v : null);
 
-/** Pull the fields we care about out of any tool's payload. Unknown shapes yield nulls. */
+/** Pull the fields we keep out of any tool's payload. Unknown shapes yield nulls. */
 export function extract(p, event) {
 	const input = (p.tool_input && typeof p.tool_input === "object" ? p.tool_input : null) ?? (p.input && typeof p.input === "object" ? p.input : {});
+	// Claude Code's StopFailure sends a typed `error` (rate_limit, billing_error, ...) and optional `error_details`.
+	const error = str(p.error) ?? str(p.error_type);
 	return {
 		session: str(p.session_id) ?? str(p.conversation_id) ?? str(p.sessionId),
 		transcript: str(p.transcript_path),
 		prompt: str(p.prompt) ?? str(p.text),
+		// The model's own final words for the turn: Claude/Codex `Stop`, Gemini `AfterAgent`.
+		assistant: str(p.last_assistant_message) ?? str(p.prompt_response),
 		toolName: str(p.tool_name) ?? str(p.toolName) ?? (event === "afterFileEdit" ? "edit" : event === "afterShellExecution" ? "shell" : null),
 		file: str(input.file_path) ?? str(input.path) ?? str(p.file_path) ?? str(p.path),
 		command: str(input.command) ?? str(p.command),
-		reason: str(p.error) ?? str(p.error_type) ?? str(p.source) ?? str(p.reason),
+		reason: error ? [error, str(p.error_details)].filter(Boolean).join(": ") : (str(p.source) ?? str(p.reason)),
 	};
 }
 
