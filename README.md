@@ -109,13 +109,13 @@ Both put your task notes in git, and git history keeps them. Do not use either i
 
 | Tool | Plugin | Project install | Context injected at start | Transcript recovery | Verified |
 | --- | --- | --- | --- | --- | --- |
-| Claude Code | yes | yes | yes | yes | recovery parser on a real transcript; hooks not yet run |
-| omp | yes | yes | no (the model is told to read the files) | no | plugin run end to end |
+| Claude Code | yes | yes | yes | yes | project install, plugin and team mode run in real sessions; usage-limit event not triggered |
+| omp | yes | yes | no (the model is told to read the files) | no | project install and plugin run in real sessions |
 | Codex CLI | yes | yes | yes | best effort | no |
 | Gemini CLI | separate build | yes | yes | best effort | no |
 | Cursor | no | yes | yes (field name assumed) | no | no |
 
-"Verified" means run in a real session. Everything else is built to the tool's documentation. See [docs/tools.md](docs/tools.md) and the step-by-step check in [docs/testing.md](docs/testing.md).
+"Verified" means run in a real session, using the tool's headless mode, not its interactive screen. Everything else is built to the tool's documentation. See [docs/tools.md](docs/tools.md) and the step-by-step check in [docs/testing.md](docs/testing.md).
 
 ## Use
 

@@ -1,6 +1,6 @@
 # Testing an integration in a real session
 
-Every integration is built from the tool's documentation and has not been run end to end yet. This is how to check one, and what to share. It takes about 10 minutes per tool.
+Claude Code and omp have been run this way. Codex CLI, Gemini CLI and Cursor are built from the tool's documentation and have not been run end to end yet. This is how to check one, and what to share. It takes about 10 minutes per tool.
 
 ## What you can safely share
 
