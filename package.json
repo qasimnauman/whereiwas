@@ -5,6 +5,14 @@
 	"type": "module",
 	"license": "MIT",
 	"author": "qasimnauman",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/qasimnauman/whereiwas.git"
+	},
+	"homepage": "https://github.com/qasimnauman/whereiwas#readme",
+	"bugs": {
+		"url": "https://github.com/qasimnauman/whereiwas/issues"
+	},
 	"bin": {
 		"whereiwas": "bin/whereiwas.mjs"
 	},

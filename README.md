@@ -50,7 +50,7 @@ What the next session is told, beyond your notes:
 Requires Node.js 20 or newer. Until the package is published, run it from a clone:
 
 ```sh
-git clone <this repository> whereiwas
+git clone https://github.com/qasimnauman/whereiwas.git
 node whereiwas/bin/whereiwas.mjs init --dir /path/to/your/project
 ```
 
