@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-09
+
 ### Added
 
 - Team mode: `whereiwas init --team` gives each developer their own `STATE.md` and `TASKS.md` under `.whereiwas/team/<name>/`, so several people can work at once without merge conflicts. The session context lists teammates' work, and `team` prints a roster. `--share` is documented as a sequential handoff. See `docs/team.md`.

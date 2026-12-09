@@ -4,13 +4,13 @@ Instead of running `whereiwas init` in each project, install whereiwas once as a
 
 | Tool | Install | Status |
 | --- | --- | --- |
-| Claude Code | `/plugin marketplace add qasimnauman/whereiwas`, then `/plugin install whereiwas@whereiwas` | Built to the plugin documentation. **Not run in a real session** |
+| Claude Code | `/plugin marketplace add qasimnauman/whereiwas`, then `/plugin install whereiwas@whereiwas` | The plugin files were **run end to end** in real sessions by loading them with `--plugin-dir`: events recorded, context injected, data folder created and git-excluded, no duplicate events beside a project install. The marketplace add and install commands themselves were not run |
 | omp | `omp plugin marketplace add qasimnauman/whereiwas`, then `omp plugin install whereiwas@whereiwas` (add `--scope project` to limit it to one project) | **Run end to end** in a scratch project: events recorded, data folder created and git-excluded, no duplicate events |
 | Codex CLI | `codex plugin marketplace add qasimnauman/whereiwas`, install it from `/plugins`, then **trust its hooks in `/hooks`** | Built to the plugin documentation. **Not run.** Codex documents `${PLUGIN_ROOT}` in hook commands for POSIX shells; Windows is unconfirmed |
 | Gemini CLI | Needs a separate build, see below | Built to the extension documentation. **Not run** |
-| Cursor | Not offered as a plugin; use `whereiwas init --tools cursor` | See below |
+| Cursor | Not offered as a plugin; use `npx github:qasimnauman/whereiwas init --tools cursor` | See below |
 
-Until the repository has a published release you can also add a local clone as the marketplace, for example `omp plugin marketplace add /path/to/whereiwas`.
+You can also add a local clone as the marketplace, for example `omp plugin marketplace add /path/to/whereiwas`.
 
 ## What plugin mode does
 

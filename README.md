@@ -8,7 +8,7 @@ Keep working when you hit a usage limit. `whereiwas` keeps one record of what yo
 - **Tool neutral.** Works with Claude Code, Codex CLI, Gemini CLI, Cursor and [omp](https://github.com/can1357/oh-my-pi).
 - **Plain files.** State is Markdown and JSONL inside the project's `.whereiwas/` folder. Read it, edit it, delete it.
 
-> Status: **alpha**. The core is covered by tests, and transcript recovery was checked against a real Claude Code transcript. The omp plugin has been run end to end; the other integrations are built to each tool's documentation but not yet verified in real sessions. `doctor` tells you what each tool has actually delivered on your machine. See [docs/tools.md](docs/tools.md).
+> Status: **alpha**. The core is covered by tests. Claude Code (project install, plugin and team mode) and omp (project install and plugin) have been run end to end in real sessions; Codex CLI, Gemini CLI and Cursor are built to each tool's documentation but not yet verified. `doctor` tells you what each tool has actually delivered on your machine. See [docs/tools.md](docs/tools.md).
 
 ## The problem
 
@@ -71,14 +71,20 @@ A plugin records in **every project you open**. Add `--scope project` (Claude Co
 
 ### In one project (all five tools)
 
-Until the package is published, run it from a clone:
+Run the installer inside your project (not published to npm; `npx` fetches it from GitHub):
+
+```sh
+npx github:qasimnauman/whereiwas init
+```
+
+Add `#v0.1.0` to pin a release: `npx github:qasimnauman/whereiwas#v0.1.0 init`. Or use a clone:
 
 ```sh
 git clone https://github.com/qasimnauman/whereiwas.git
 node whereiwas/bin/whereiwas.mjs init --dir /path/to/your/project
 ```
 
-Once published: `npx whereiwas init` inside your project.
+Options (`whereiwas` below stands for either command above):
 
 ```sh
 whereiwas init [--tools claude,codex,gemini,cursor,omp] [--share | --team] [--dir <path>]
