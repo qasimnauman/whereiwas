@@ -8,8 +8,9 @@ Only inside `<your project>/.handoff/`:
 
 | File | Contents | Written by |
 | --- | --- | --- |
-| `LOG.jsonl` | Timestamped events: tool name, event type, session id, tool and file names, a truncated and redacted copy of prompts (400 chars) and shell commands (200 chars), optional account label, local transcript path | hooks |
+| `LOG.jsonl` | Timestamped events: tool name, event type, session id, tool and file names, a truncated and redacted copy of prompts (400 chars), shell commands (200 chars) and each turn's final assistant reply (500 chars), failure reasons, the git commit hash at the end of activity, optional account label, local transcript path | hooks |
 | `AUTO.md` | Summary built from the log and `git status` | hooks |
+| `RECOVERED.md` | After a cut-off session: a short redacted extract (last requests, last reply, files, commands, open todos) from that session's transcript | hooks, or `recover` |
 | `STATE.md`, `TASKS.md` | Notes written by your AI tools | your models |
 | `errors.log` | Local errors from the script itself | hooks |
 | `config.json` | Your own settings (optional) | you |
@@ -24,22 +25,22 @@ On macOS and Linux, files in `.handoff/` are created readable by you only (`0600
 - **No telemetry, analytics, crash reporting or update checks.**
 - **No accounts, no server, no API keys.** There is nothing to sign in to and nothing to send data to.
 - **No dependencies and no install-time scripts**, so there is no third-party code running on your machine, and installing the package executes nothing.
-- **No reading outside the project.** The runtime reads its own `.handoff/` folder and runs read-only `git` commands in the project.
+- **No reading outside the project, with one exception.** The runtime reads its own `.handoff/` folder and runs read-only `git` commands in the project. The exception is recovery: after a session ended without a stop event, it reads the single transcript file that your tool reported in its hook payload (or one you name with `recover --file`) and keeps only the short redacted extract in `RECOVERED.md`. It never scans directories for transcripts and never modifies them.
 
-These are enforced by tests that fail the build if network modules, `fetch`, a dependency or an install script appear: [`test/privacy.test.mjs`](test/privacy.test.mjs). You can also verify it yourself: the whole runtime is about 350 lines in [`runtime/`](runtime), and `init` copies it into your project as readable source.
+These are enforced by tests that fail the build if network modules, `fetch`, a dependency or an install script appear: [`test/privacy.test.mjs`](test/privacy.test.mjs). You can also verify it yourself: the whole runtime is under 700 lines in [`runtime/`](runtime), and `init` copies it into your project as readable source.
 
 ## What does leave your machine
 
 agent-handoff itself sends nothing. But your AI tools talk to their providers, and agent-handoff feeds them text:
 
-- At session start, `STATE.md`, `TASKS.md` and `AUTO.md` are injected into the new session. That text goes to the model provider of **the tool you just opened**, which may be a different provider from the one that wrote it. This is the same as any file an agent reads.
+- At session start, `STATE.md`, `TASKS.md`, `AUTO.md` and, after a cut-off session, `RECOVERED.md` are injected into the new session. That text goes to the model provider of **the tool you just opened**, which may be a different provider from the one that wrote it. This is the same as any file an agent reads. Credential-shaped strings are masked first, even if a model wrote them into `STATE.md`.
 - Hooks receive the data your tools already process (prompts, file paths, commands). agent-handoff stores a trimmed copy locally; it does not forward it.
 
 How the tools and providers handle that data is governed by their own policies, not this project.
 
 ## Your controls
 
-- **Stop recording prompts or commands:** `{ "logPrompts": false, "logCommands": false }` in `.handoff/config.json`, or `HANDOFF_LOG_PROMPTS=0` / `HANDOFF_LOG_COMMANDS=0`.
+- **Stop recording prompts, commands or assistant replies:** `{ "logPrompts": false, "logCommands": false, "logAssistant": false }` in `.handoff/config.json`, or `HANDOFF_LOG_PROMPTS=0` / `HANDOFF_LOG_COMMANDS=0` / `HANDOFF_LOG_ASSISTANT=0`.
 - **Delete everything recorded:** `node .handoff/bin/handoff.mjs purge` (add `--all` for `STATE.md`, `TASKS.md`, config).
 - **Remove the tool:** `agent-handoff uninstall --purge`.
 - **Keep it off git:** the default install git-ignores all of `.handoff/`. `--share` commits only `STATE.md`, `TASKS.md` and the runtime, never the log. Review `STATE.md` before committing it anywhere public.

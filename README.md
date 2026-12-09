@@ -6,7 +6,7 @@ Keep working when you hit a usage limit. `agent-handoff` keeps one record of wha
 - **Tool neutral.** Works with Claude Code, Codex CLI, Gemini CLI, Cursor and [omp](https://github.com/can1357/oh-my-pi).
 - **Plain files.** State is Markdown and JSONL inside the project's `.handoff/` folder. Read it, edit it, delete it.
 
-> Status: **alpha (0.1.0)**. The core is covered by tests, but the hook wiring for each tool has not yet been verified in real sessions. See [docs/tools.md](docs/tools.md) for what is and is not verified.
+> Status: **alpha**. The core is covered by tests, and transcript recovery was checked against a real Claude Code transcript. The hook wiring for each tool has not yet been verified in real sessions; `doctor` tells you what each tool has actually delivered on your machine. See [docs/tools.md](docs/tools.md).
 
 ## The problem
 
@@ -18,17 +18,30 @@ You are deep in a task when the 5-hour or weekly limit hits. You switch to anoth
 flowchart LR
   A[Claude Code] -- hook events --> H[.handoff/bin/handoff.mjs]
   B[Codex / Gemini / Cursor / omp] -- hook events --> H
-  H --> L[(.handoff/LOG.jsonl)]
-  H --> U[.handoff/AUTO.md]
-  M[models] -- write --> S[.handoff/STATE.md + TASKS.md]
+  H --> L[(LOG.jsonl)]
+  H --> U[AUTO.md]
+  T[(tool transcript)] -- read only after a cut-off --> R[RECOVERED.md]
+  M[models] -- write --> S[STATE.md + TASKS.md]
   S --> C[session start context]
   U --> C
+  R --> C
   C --> N[next tool or account]
 ```
 
-- **Hooks record facts** (cheap, deterministic, no model tokens): which tool was last active, files touched, recent prompts, git status, and whether the last session ended cleanly or was cut off.
+- **Hooks record facts** (cheap, deterministic, no model tokens): which tool was last active, files touched, recent prompts, each turn's final reply, git state, and whether the last session ended cleanly or was cut off.
 - **Models record intent** in `STATE.md` and `TASKS.md`: goal, current task, next steps, decisions. The installed `AGENTS.md` block and the `handoff` skill tell them when to update it.
+- **After a hard cutoff** the model never got to write anything, so the next session rebuilds what it can from the dead session's own transcript: last requests, files edited, commands run, open todos. That extract is marked untrusted.
 - **At session start** the hook injects all of it into the new session, whichever tool or account you opened.
+
+What the next session is told, beyond your notes:
+
+| Signal | Meaning |
+| --- | --- |
+| Ended cleanly: NO | The last session had no stop event: a usage limit, crash or closed window. Or a failed turn with its type (`rate_limit`, `billing_error`, ...) |
+| Drift since last session | Commits made since then, and the files they changed |
+| STATE.md freshness | Edits recorded after `STATE.md` was last written, so it is probably stale |
+| Failure ledger | Which tool and account hit failures or limits, how often, and when |
+| Last assistant message | The model's own last words, so you see where it said it was |
 
 ## Install
 
@@ -56,19 +69,22 @@ agent-handoff uninstall [--purge] [--dir <path>]
 | --- | --- | --- |
 | `.handoff/` and generated configs | git-ignored, stay on your machine | committed, so teammates get the same setup |
 | `STATE.md`, `TASKS.md` | git-ignored | committed |
-| `LOG.jsonl`, `AUTO.md` | git-ignored | git-ignored |
+| `LOG.jsonl`, `AUTO.md`, `RECOVERED.md` | git-ignored | git-ignored |
 | Claude Code hooks go to | `.claude/settings.local.json` | `.claude/settings.json` |
 
 Shared mode puts your task notes in git. Do not use it in a public repository unless you are happy for `STATE.md` to be public.
 
 ## Use
 
-Mostly nothing: hooks run automatically. Useful commands inside the project:
+Mostly nothing: hooks run automatically. Commands inside the project:
 
 ```sh
-node .handoff/bin/handoff.mjs status          # refresh AUTO.md and print the full handoff context
+node .handoff/bin/handoff.mjs status                 # refresh AUTO.md and print the full handoff context
+node .handoff/bin/handoff.mjs doctor                 # which tools have really delivered events; privacy and secret checks
+node .handoff/bin/handoff.mjs recover [--file <p>]   # rebuild RECOVERED.md from a transcript on demand
+node .handoff/bin/handoff.mjs limit codex --account work --resets "19:00"   # record a limit a tool did not report
 node .handoff/bin/handoff.mjs note "why I stopped"
-node .handoff/bin/handoff.mjs purge [--all]   # delete recorded data (--all: also STATE.md, TASKS.md, config)
+node .handoff/bin/handoff.mjs purge [--all]          # delete recorded data (--all: also STATE.md, TASKS.md, config)
 ```
 
 Set `HANDOFF_ACCOUNT=work` (any label) before launching a tool to record which account was active. Nothing detects the account automatically.
@@ -80,16 +96,16 @@ Switching tools without hooks (a web chat, for example)? Paste the output of `st
 Optional `.handoff/config.json`:
 
 ```json
-{ "logPrompts": false, "logCommands": false }
+{ "logPrompts": false, "logCommands": false, "logAssistant": false }
 ```
 
-Both default to `true`. The environment variables `HANDOFF_LOG_PROMPTS=0` and `HANDOFF_LOG_COMMANDS=0` override the file.
+All default to `true`. The environment variables `HANDOFF_LOG_PROMPTS=0`, `HANDOFF_LOG_COMMANDS=0` and `HANDOFF_LOG_ASSISTANT=0` override the file.
 
 ## Limitations
 
-- If a session dies before the model updated `STATE.md`, the intent of the lost turn is gone. `AUTO.md`, the log and git reduce the damage but cannot recover it.
-- A usage limit is detected indirectly, from a session that never fired a stop event, or from Claude Code's `StopFailure`. Other tools may not report the reason.
-- Secret redaction is best effort pattern matching. It will miss secrets with unusual shapes.
+- Recovery reads transcripts, whose formats are private to each tool and can change. The Claude Code parser was checked on a real transcript; Codex and Gemini parsing is best effort and unverified. Recovery gives facts (requests, files, commands), not the reasoning behind them.
+- A usage limit is detected indirectly: a session with no stop event, or Claude Code's typed `StopFailure`. Other tools may not report it, so use `limit` to record it. Reset times are not available from the tools; you can pass one by hand.
+- Secret redaction is best effort pattern matching. It will miss secrets with unusual shapes, and can mask harmless text such as `token: refresh`.
 - Injecting context sends your `STATE.md` to whichever provider runs the next session, exactly like any file an agent reads.
 
 ## Documentation
