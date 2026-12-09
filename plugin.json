@@ -1,0 +1,26 @@
+{
+	"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+	"name": "whereiwas",
+	"version": "0.1.0",
+	"description": "Continue your AI coding session in another tool or account after a usage limit. Local-only: nothing leaves your machine.",
+	"author": { "name": "qasimnauman", "url": "https://github.com/qasimnauman" },
+	"homepage": "https://github.com/qasimnauman/whereiwas#readme",
+	"repository": "https://github.com/qasimnauman/whereiwas",
+	"license": "MIT",
+	"keywords": ["handoff", "session", "context", "usage-limit", "local-first", "privacy"],
+	"extensions": {
+		"com.openai": {
+			"hooks": "./hooks/codex.json",
+			"interface": {
+				"displayName": "whereiwas",
+				"shortDescription": "Pick up your coding session in any tool or account",
+				"longDescription": "Records what you were doing in a local .whereiwas folder so the next tool or account can continue after a usage limit. Local-only: no network access, no telemetry.",
+				"developerName": "qasimnauman",
+				"category": "Productivity",
+				"capabilities": ["Read", "Write"],
+				"websiteURL": "https://github.com/qasimnauman/whereiwas",
+				"privacyPolicyURL": "https://github.com/qasimnauman/whereiwas/blob/main/PRIVACY.md"
+			}
+		}
+	}
+}

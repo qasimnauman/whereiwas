@@ -1,0 +1,72 @@
+{
+	"description": "whereiwas lifecycle hooks. Codex skips plugin hooks until you review and trust them in /hooks.",
+	"hooks": {
+		"SessionStart": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${PLUGIN_ROOT}/runtime/bin/whereiwas.mjs\" hook codex SessionStart",
+						"timeout": 10,
+						"additionalContextLimit": 4000
+					}
+				]
+			}
+		],
+		"UserPromptSubmit": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${PLUGIN_ROOT}/runtime/bin/whereiwas.mjs\" hook codex UserPromptSubmit",
+						"timeout": 10
+					}
+				]
+			}
+		],
+		"PostToolUse": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${PLUGIN_ROOT}/runtime/bin/whereiwas.mjs\" hook codex PostToolUse",
+						"timeout": 10
+					}
+				]
+			}
+		],
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${PLUGIN_ROOT}/runtime/bin/whereiwas.mjs\" hook codex Stop",
+						"timeout": 10
+					}
+				]
+			}
+		],
+		"PreCompact": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${PLUGIN_ROOT}/runtime/bin/whereiwas.mjs\" hook codex PreCompact",
+						"timeout": 10
+					}
+				]
+			}
+		],
+		"SessionEnd": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${PLUGIN_ROOT}/runtime/bin/whereiwas.mjs\" hook codex SessionEnd",
+						"timeout": 3
+					}
+				]
+			}
+		]
+	}
+}

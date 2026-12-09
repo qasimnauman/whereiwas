@@ -9,6 +9,8 @@ const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RUNTIME = join(PKG, "runtime");
 const TEMPLATES = join(PKG, "templates");
 const tpl = name => readFileSync(join(TEMPLATES, name), "utf8");
+/** The skill is shipped once, in the plugin's `skills/` directory, and reused by the project installer. */
+const skillText = () => readFileSync(join(PKG, "skills", "whereiwas", "SKILL.md"), "utf8");
 
 export const ALL_TOOLS = ["claude", "codex", "gemini", "cursor", "omp"];
 
@@ -51,16 +53,25 @@ const configFile = (tool, share) =>
 		cursor: ".cursor/hooks.json",
 	})[tool];
 
-function handler(tool, event, seconds) {
+const PLUGIN_RUNTIME = "runtime/bin/whereiwas.mjs";
+
+/** `style` "project": hooks call the runtime vendored into the project. "plugin": hooks call the runtime inside the plugin or extension. */
+function handler(tool, event, seconds, style) {
+	const plugin = style === "plugin";
 	const command = `node ${MARKER} hook ${tool} ${event}`;
 	switch (tool) {
 		case "claude":
-			return { type: "command", command: "node", args: [`\${CLAUDE_PROJECT_DIR}/${MARKER}`, "hook", "claude", event], timeout: seconds };
+			return { type: "command", command: "node", args: [plugin ? `\${CLAUDE_PLUGIN_ROOT}/${PLUGIN_RUNTIME}` : `\${CLAUDE_PROJECT_DIR}/${MARKER}`, "hook", "claude", event], timeout: seconds };
 		case "codex":
 			// Codex truncates SessionStart context above 2500 tokens by default; the handoff context can be larger.
-			return { type: "command", command, timeout: seconds, ...(event === "SessionStart" ? { additionalContextLimit: 4000 } : {}) };
+			return {
+				type: "command",
+				command: plugin ? `node "\${PLUGIN_ROOT}/${PLUGIN_RUNTIME}" hook codex ${event}` : command,
+				timeout: seconds,
+				...(event === "SessionStart" ? { additionalContextLimit: 4000 } : {}),
+			};
 		case "gemini":
-			return { type: "command", name: "whereiwas", command, timeout: seconds * 1000 };
+			return { type: "command", name: "whereiwas", command: plugin ? `node "\${extensionPath}/${PLUGIN_RUNTIME}" hook gemini ${event}` : command, timeout: seconds * 1000 };
 		default:
 			return { command, timeout: seconds };
 	}
@@ -69,19 +80,27 @@ function handler(tool, event, seconds) {
 const isOurs = h => JSON.stringify(h).includes(MARKER);
 
 /** Add (or, with add=false, remove) our hook entries, keeping everything the user already has. */
-function applyHooks(doc, tool, add) {
+function applyHooks(doc, tool, add, style = "project") {
 	doc.hooks ??= {};
 	if (tool === "cursor") doc.version ??= 1;
 	for (const [event, matcher, secs = 10] of EVENTS[tool]) {
 		const kept = (doc.hooks[event] ?? []).filter(entry => !(tool === "cursor" ? isOurs(entry) : entry.hooks?.some(isOurs)));
 		if (add) {
-			if (tool === "cursor") kept.push(handler(tool, event, secs));
-			else kept.push({ ...(matcher ? { matcher } : {}), hooks: [handler(tool, event, secs)] });
+			if (tool === "cursor") kept.push(handler(tool, event, secs, style));
+			else kept.push({ ...(matcher ? { matcher } : {}), hooks: [handler(tool, event, secs, style)] });
 		}
 		if (kept.length) doc.hooks[event] = kept;
 		else delete doc.hooks[event];
 	}
 	if (!Object.keys(doc.hooks).length) delete doc.hooks;
+}
+
+/** Hook file shipped inside a plugin or extension: `{ "hooks": { ... } }`. Cursor has no plugin build, so it is not offered. */
+export function pluginHookDoc(tool) {
+	if (!["claude", "codex", "gemini"].includes(tool)) throw new Error(`no plugin hook file for ${tool}`);
+	const doc = {};
+	applyHooks(doc, tool, true, "plugin");
+	return doc;
 }
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -141,9 +160,9 @@ export function init({ dir = process.cwd(), tools = ALL_TOOLS, share = false } =
 			applyHooks(doc, tool, true);
 			plan.set(file, dump(doc));
 		}
-		if (SKILLS[tool]) plan.set(SKILLS[tool], tpl("skill/SKILL.md"));
+		if (SKILLS[tool]) plan.set(SKILLS[tool], skillText());
 	}
-	if (tools.includes("omp")) plan.set(OMP_HOOK, tpl("omp-hook.ts"));
+	if (tools.includes("omp")) plan.set(OMP_HOOK, readFileSync(join(PKG, "hooks", "omp.ts"), "utf8"));
 
 	plan.set("AGENTS.md", upsertBlock(p.read("AGENTS.md") ?? "", AGENTS_START, AGENTS_END, tpl("agents-block.md")));
 

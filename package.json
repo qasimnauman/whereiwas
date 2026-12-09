@@ -16,13 +16,18 @@
 	"bin": {
 		"whereiwas": "bin/whereiwas.mjs"
 	},
-	"files": ["bin", "src", "runtime", "templates", "LICENSE", "README.md", "PRIVACY.md"],
+	"omp": {
+		"extensions": ["./hooks/omp.ts"]
+	},
+	"files": ["bin", "src", "runtime", "templates", "skills", "hooks", ".claude-plugin", ".agents", "plugin.json", "LICENSE", "README.md", "PRIVACY.md"],
 	"engines": {
 		"node": ">=20"
 	},
 	"scripts": {
 		"test": "node --test",
-		"dogfood": "node bin/whereiwas.mjs init"
+		"dogfood": "node bin/whereiwas.mjs init",
+		"build:plugin": "node scripts/build-plugin.mjs",
+		"check:plugin": "node scripts/build-plugin.mjs --check"
 	},
 	"keywords": ["ai", "agents", "claude-code", "codex", "gemini-cli", "cursor", "context", "handoff", "local-first", "privacy"]
 }

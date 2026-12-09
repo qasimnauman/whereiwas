@@ -1,0 +1,10 @@
+{
+	"name": "whereiwas",
+	"version": "0.1.0",
+	"description": "Continue your AI coding session in another tool or account after a usage limit. Local-only: nothing leaves your machine.",
+	"author": { "name": "qasimnauman", "url": "https://github.com/qasimnauman" },
+	"homepage": "https://github.com/qasimnauman/whereiwas#readme",
+	"repository": "https://github.com/qasimnauman/whereiwas",
+	"license": "MIT",
+	"keywords": ["handoff", "session", "context", "usage-limit", "local-first", "privacy"]
+}

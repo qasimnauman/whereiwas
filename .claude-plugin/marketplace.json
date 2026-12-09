@@ -1,0 +1,17 @@
+{
+	"name": "whereiwas",
+	"owner": { "name": "qasimnauman", "url": "https://github.com/qasimnauman" },
+	"metadata": { "description": "whereiwas: pick up your AI coding session in any tool or account." },
+	"plugins": [
+		{
+			"name": "whereiwas",
+			"source": "./",
+			"description": "Continue your AI coding session in another tool or account after a usage limit. Local-only: nothing leaves your machine.",
+			"version": "0.1.0",
+			"category": "productivity",
+			"homepage": "https://github.com/qasimnauman/whereiwas#readme",
+			"license": "MIT",
+			"keywords": ["handoff", "session", "context", "usage-limit", "local-first", "privacy"]
+		}
+	]
+}
