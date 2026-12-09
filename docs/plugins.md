@@ -5,7 +5,7 @@ Instead of running `whereiwas init` in each project, install whereiwas once as a
 | Tool | Install | Status |
 | --- | --- | --- |
 | Claude Code | `/plugin marketplace add qasimnauman/whereiwas`, then `/plugin install whereiwas@whereiwas` | **Verified.** The marketplace add and install commands were run against the GitHub repository and worked. The plugin files were also run end to end in real sessions by loading them with `--plugin-dir`: events recorded, context injected, data folder created and git-excluded, no duplicate events beside a project install |
-| omp | `omp plugin marketplace add qasimnauman/whereiwas`, then `omp plugin install whereiwas@whereiwas` (add `--scope project` to limit it to one project) | **Run end to end** in a scratch project: events recorded, data folder created and git-excluded, no duplicate events |
+| omp | `omp plugin marketplace add qasimnauman/whereiwas`, then `omp plugin install whereiwas@whereiwas` (add `--scope project` to limit it to one project) | **Verified.** The marketplace add and install commands were run against the GitHub repository and worked. The plugin was also run end to end in a scratch project: events recorded, data folder created and git-excluded, no duplicate events |
 | Codex CLI | `codex plugin marketplace add qasimnauman/whereiwas`, install it from `/plugins`, then **trust its hooks in `/hooks`** | Built to the plugin documentation. **Not run.** Codex documents `${PLUGIN_ROOT}` in hook commands for POSIX shells; Windows is unconfirmed |
 | Gemini CLI | Needs a separate build, see below | Built to the extension documentation. **Not run** |
 | Cursor | Not offered as a plugin; use `npx github:qasimnauman/whereiwas init --tools cursor` | See below |

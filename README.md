@@ -163,7 +163,7 @@ What is stored, where, and every limit of the redaction: [PRIVACY.md](PRIVACY.md
 | Tool | Plugin | Project install | Context injected at start | Transcript recovery | Verified in a real session |
 | --- | --- | --- | --- | --- | --- |
 | Claude Code | yes | yes | yes | yes | project install, plugin (installed from the GitHub marketplace) and team mode; usage-limit event not triggered |
-| omp | yes | yes | no (the model is told to read the files) | no | project install and plugin |
+| omp | yes | yes | no (the model is told to read the files) | no | project install and plugin (installed from the GitHub marketplace) |
 | Codex CLI | yes | yes | yes | best effort | not yet |
 | Gemini CLI | separate build | yes | yes | best effort | not yet |
 | Cursor | no | yes | yes (field name assumed) | no | not yet |
