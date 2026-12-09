@@ -22,7 +22,7 @@ export function run(dir, args, payload, env = {}) {
 	return spawnSync(process.execPath, [join(dir, ".whereiwas/bin/whereiwas.mjs"), ...args], {
 		input: payload === undefined ? "" : JSON.stringify(payload),
 		encoding: "utf8",
-		env: { ...process.env, WHEREIWAS_ACCOUNT: "", WHEREIWAS_LOG_PROMPTS: "", WHEREIWAS_LOG_COMMANDS: "", ...env },
+		env: { ...process.env, WHEREIWAS_ACCOUNT: "", WHEREIWAS_LOG_PROMPTS: "", WHEREIWAS_LOG_COMMANDS: "", WHEREIWAS_DEBUG: "", WHEREIWAS_DISABLE: "", ...env },
 	});
 }
 
