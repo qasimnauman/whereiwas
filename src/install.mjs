@@ -57,7 +57,8 @@ function handler(tool, event, seconds) {
 		case "claude":
 			return { type: "command", command: "node", args: [`\${CLAUDE_PROJECT_DIR}/${MARKER}`, "hook", "claude", event], timeout: seconds };
 		case "codex":
-			return { type: "command", command, timeout: seconds };
+			// Codex truncates SessionStart context above 2500 tokens by default; the handoff context can be larger.
+			return { type: "command", command, timeout: seconds, ...(event === "SessionStart" ? { additionalContextLimit: 4000 } : {}) };
 		case "gemini":
 			return { type: "command", name: "agent-handoff", command, timeout: seconds * 1000 };
 		default:
@@ -167,7 +168,7 @@ export function init({ dir = process.cwd(), tools = ALL_TOOLS, share = false } =
 		: [];
 	const created = [...plan.keys()].filter(rel => !p.exists(rel) && rel !== ".gitignore");
 	const ignoreBody = share
-		? [".handoff/LOG.jsonl", ".handoff/AUTO.md", ".handoff/errors.log"]
+		? [".handoff/LOG.jsonl", ".handoff/AUTO.md", ".handoff/RECOVERED.md", ".handoff/errors.log"]
 		: [...new Set([".handoff/", ...previous, ...created])];
 	plan.set(".gitignore", upsertBlock(gitignore, IGNORE_START, IGNORE_END, ignoreBody.join("\n")));
 
