@@ -4,14 +4,14 @@
 //
 //   whereiwas.mjs hook <tool> <event>      hook entry point; JSON payload on stdin
 //   whereiwas.mjs status                   refresh AUTO.md and print the full handoff context
-//   whereiwas.mjs doctor                   check the install and which tools have actually delivered events
+//   whereiwas.mjs doctor [--report]        check the install and which tools have actually delivered events; --report prints a shareable, content-free diagnostic
 //   whereiwas.mjs recover [--file <path>]  rebuild RECOVERED.md from a tool transcript (default: the last one a hook reported)
 //   whereiwas.mjs limit <tool> [--account <label>] [--resets "<text>"]   record that a tool hit a usage limit
 //   whereiwas.mjs note "<text>"            record a manual note (e.g. why you are switching)
 //   whereiwas.mjs purge [--all]            delete recorded data (--all also STATE.md, TASKS.md, config.json)
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { defaultResponse, extract, kindOf, startResponse, TOOLS } from "../lib/adapters.mjs";
-import { doctor } from "../lib/doctor.mjs";
+import { doctor, report } from "../lib/doctor.mjs";
 import { lastTranscript, recoverTranscript, refreshRecovered } from "../lib/recover.mjs";
 import { appendEvent, buildContext, clip, gitHead, loadConfig, PATHS, PRIVATE_FILE, purge, readEvents, redact, writeAuto } from "../lib/store.mjs";
 
@@ -31,6 +31,16 @@ function readStdin() {
 
 function respond(obj) {
 	if (obj) process.stdout.write(`${JSON.stringify(obj)}\n`);
+}
+
+/** Names (never values) of an object's own keys, sanitized and bounded. Used only in debug mode. */
+function keyNames(obj) {
+	if (!obj || typeof obj !== "object" || Array.isArray(obj)) return undefined;
+	return Object.keys(obj)
+		.filter(k => /^[A-Za-z0-9_.-]{1,40}$/.test(k))
+		.sort()
+		.slice(0, 40)
+		.join(",");
 }
 
 function hook(tool, event) {
@@ -73,6 +83,8 @@ function hook(tool, event) {
 			assistant: cfg.logAssistant && x.assistant ? clip(redact(x.assistant), 500) : undefined,
 			reason: x.reason,
 			head: marksEnd ? gitHead() : undefined,
+			keys: cfg.debug ? keyNames(payload) : undefined,
+			inputKeys: cfg.debug ? keyNames(payload.tool_input ?? payload.input) : undefined,
 		}),
 	);
 
@@ -125,6 +137,10 @@ try {
 			process.stdout.write(`${buildContext()}\n`);
 			break;
 		case "doctor": {
+			if (args.includes("--report")) {
+				process.stdout.write(`${report()}\n`);
+				break;
+			}
 			const r = doctor();
 			process.stdout.write(`${r.text}\n`);
 			process.exitCode = r.ok ? 0 : 1;
@@ -146,7 +162,7 @@ try {
 			break;
 		}
 		default:
-			process.stderr.write("usage: whereiwas.mjs hook <tool> <event> | status | doctor | recover [--file p] | limit <tool> | note <text> | purge [--all]\n");
+			process.stderr.write("usage: whereiwas.mjs hook <tool> <event> | status | doctor [--report] | recover [--file p] | limit <tool> | note <text> | purge [--all]\n");
 			process.exitCode = 1;
 	}
 } catch (err) {

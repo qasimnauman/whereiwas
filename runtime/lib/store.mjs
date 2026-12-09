@@ -44,18 +44,24 @@ const clipBlock = (s, n) => {
 	return t.length > n ? `${t.slice(0, n)}\n…(truncated; read the file)` : t;
 };
 
-/** `.whereiwas/config.json` plus env overrides. Every logging switch defaults to on; set false to stop recording. */
+/**
+ * `.whereiwas/config.json` plus env overrides. The three logging switches default to on; set false to stop recording.
+ * `debug` defaults to off; when on, each event also records the NAMES (never the values) of the payload fields the
+ * tool sent, so an integration can be verified without sharing any content.
+ */
 export function loadConfig() {
-	const cfg = { logPrompts: true, logCommands: true, logAssistant: true };
+	const cfg = { logPrompts: true, logCommands: true, logAssistant: true, debug: false };
 	try {
 		const user = JSON.parse(readFileSync(PATHS.config, "utf8"));
-		for (const key of Object.keys(cfg)) if (user?.[key] === false) cfg[key] = false;
+		for (const key of ["logPrompts", "logCommands", "logAssistant"]) if (user?.[key] === false) cfg[key] = false;
+		if (user?.debug === true) cfg.debug = true;
 	} catch {
 		// Missing or invalid config: keep the defaults.
 	}
 	if (process.env.WHEREIWAS_LOG_PROMPTS === "0") cfg.logPrompts = false;
 	if (process.env.WHEREIWAS_LOG_COMMANDS === "0") cfg.logCommands = false;
 	if (process.env.WHEREIWAS_LOG_ASSISTANT === "0") cfg.logAssistant = false;
+	if (process.env.WHEREIWAS_DEBUG === "1") cfg.debug = true;
 	return cfg;
 }
 

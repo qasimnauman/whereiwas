@@ -2,6 +2,7 @@
 // delivered events here. All checks are local and read-only.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { homedir } from "node:os";
 import { git, loadConfig, PATHS, readEvents, redact, ROOT } from "./store.mjs";
 
 const TOOL_FILES = {
@@ -73,4 +74,63 @@ export function doctor() {
 		add("[warn]", `errors.log exists; last entry: ${last.slice(0, 160)}`);
 	}
 	return { text: lines.join("\n"), ok };
+}
+
+const KINDS = ["start", "prompt", "tool", "stop"];
+const union = (set, csv) => csv?.split(",").forEach(k => set.add(k));
+const scrub = s => s.split(ROOT).join("<project>").split(homedir()).join("~").slice(0, 200);
+
+/**
+ * Markdown report that is safe to share: event names, counts, kinds and payload field NAMES only.
+ * It never includes prompts, replies, commands, file paths or transcript paths.
+ * Field names are only available for events recorded while debug was on (WHEREIWAS_DEBUG=1 or config.json).
+ */
+export function report() {
+	const events = readEvents(5000).filter(e => e.kind !== "note");
+	const cfg = loadConfig();
+	const out = [
+		"# whereiwas diagnostic report",
+		"",
+		`- Node.js ${process.versions.node} on ${process.platform} ${process.arch}`,
+		`- debug (payload field names): ${cfg.debug ? "on" : "OFF, so field names are missing; set WHEREIWAS_DEBUG=1 or {\"debug\": true} in config.json and repeat the test"}`,
+		`- Events recorded: ${events.length}`,
+	];
+	for (const tool of ["claude", "codex", "gemini", "cursor", "omp"]) {
+		const mine = events.filter(e => e.tool === tool);
+		out.push("", `## ${tool}`);
+		if (!mine.length) {
+			out.push("No events received.");
+			continue;
+		}
+		const kinds = new Set(mine.map(e => e.kind));
+		const missing = KINDS.filter(k => !kinds.has(k));
+		out.push(`- Lifecycle seen: ${KINDS.filter(k => kinds.has(k)).join(", ") || "none"}${missing.length ? `; NOT seen: ${missing.join(", ")}` : ""}`);
+		const byEvent = new Map();
+		for (const e of mine) {
+			const g = byEvent.get(e.event) ?? { n: 0, kind: e.kind, keys: new Set(), input: new Set(), has: new Set(), last: e.ts };
+			g.n += 1;
+			g.last = e.ts;
+			union(g.keys, e.keys);
+			union(g.input, e.inputKeys);
+			for (const f of ["session", "transcript", "name", "file", "command", "prompt", "assistant", "reason"]) if (e[f]) g.has.add(f);
+			byEvent.set(e.event, g);
+		}
+		for (const [event, g] of byEvent) {
+			out.push(`- \`${event}\` x${g.n} (kind: ${g.kind}${g.kind === "other" ? ", UNMAPPED" : ""}); parsed fields: ${[...g.has].join(", ") || "none"}`);
+			if (g.keys.size) out.push(`  - payload fields: ${[...g.keys].sort().join(", ")}`);
+			if (g.input.size) out.push(`  - tool_input fields: ${[...g.input].sort().join(", ")}`);
+		}
+		const accounts = [...new Set(mine.map(e => e.account).filter(Boolean))];
+		if (accounts.length) out.push(`- Account labels seen: ${accounts.join(", ")}`);
+		const failures = mine.filter(e => e.kind === "fail").map(e => (e.reason ?? "").split(":")[0]);
+		if (failures.length) out.push(`- Failure types: ${[...new Set(failures)].join(", ")}`);
+	}
+	out.push("", "## Local errors");
+	if (existsSync(PATHS.errors)) {
+		const lines = readFileSync(PATHS.errors, "utf8").trim().split("\n").filter(l => !/^\s+at /.test(l));
+		out.push(`${lines.length} error line(s). Last: ${scrub(lines.at(-1) ?? "")}`);
+	} else {
+		out.push("None.");
+	}
+	return out.join("\n");
 }
