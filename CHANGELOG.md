@@ -13,6 +13,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Transcript recovery: after a cut-off session, `RECOVERED.md` is rebuilt from the transcript the tool reported (last requests, files, commands, open todos). Also `recover [--file]`. Marked untrusted.
 - Drift detection: commits and changed files since the last recorded activity.
 - `STATE.md` freshness: flags edits recorded after it was last written.
+- `doctor --report`: a shareable diagnostic with lifecycle gaps, unmapped events and payload field names, containing no prompts, replies, commands or paths. Opt-in `debug` mode records the field names.
+- `docs/testing.md`: step-by-step real-session test for each tool.
 - `doctor`: which tools have actually delivered events, git-tracking and ignore checks for recorded data, secrets in handoff files, recent errors.
 - Failure ledger per tool and account, typed failure reasons, and a manual `limit` command.
 - Each turn's final assistant message is recorded (`logAssistant` switch).

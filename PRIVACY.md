@@ -41,6 +41,7 @@ How the tools and providers handle that data is governed by their own policies, 
 ## Your controls
 
 - **Stop recording prompts, commands or assistant replies:** `{ "logPrompts": false, "logCommands": false, "logAssistant": false }` in `.whereiwas/config.json`, or `WHEREIWAS_LOG_PROMPTS=0` / `WHEREIWAS_LOG_COMMANDS=0` / `WHEREIWAS_LOG_ASSISTANT=0`.
+- **Share diagnostics without sharing content:** `node .whereiwas/bin/whereiwas.mjs doctor --report` prints event names, counts and (with `WHEREIWAS_DEBUG=1`) the names of payload fields, never prompts, replies, commands, file paths or notes. Debug mode is off by default and records field names only, never their values.
 - **Delete everything recorded:** `node .whereiwas/bin/whereiwas.mjs purge` (add `--all` for `STATE.md`, `TASKS.md`, config).
 - **Remove the tool:** `whereiwas uninstall --purge`.
 - **Keep it off git:** the default install git-ignores all of `.whereiwas/`. `--share` commits only `STATE.md`, `TASKS.md` and the runtime, never the log. Review `STATE.md` before committing it anywhere public.

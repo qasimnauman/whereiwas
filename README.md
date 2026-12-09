@@ -103,6 +103,8 @@ Optional `.whereiwas/config.json`:
 
 All default to `true`. The environment variables `WHEREIWAS_LOG_PROMPTS=0`, `WHEREIWAS_LOG_COMMANDS=0` and `WHEREIWAS_LOG_ASSISTANT=0` override the file.
 
+Verifying an integration? Set `WHEREIWAS_DEBUG=1` (or `"debug": true`) to also record the **names** of the payload fields each tool sends, then run `doctor --report` for a shareable report with no prompts, replies, commands or paths. See [docs/testing.md](docs/testing.md).
+
 ## Limitations
 
 - Recovery reads transcripts, whose formats are private to each tool and can change. The Claude Code parser was checked on a real transcript; Codex and Gemini parsing is best effort and unverified. Recovery gives facts (requests, files, commands), not the reasoning behind them.
@@ -115,6 +117,7 @@ All default to `true`. The environment variables `WHEREIWAS_LOG_PROMPTS=0`, `WHE
 - [PRIVACY.md](PRIVACY.md): what is stored, where, and how the no-data-collection promise is enforced
 - [docs/architecture.md](docs/architecture.md): components, data flow, file formats
 - [docs/tools.md](docs/tools.md): per-tool integration and verification status
+- [docs/testing.md](docs/testing.md): how to test an integration in a real session and what to share
 - [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md)
 
 ## License
