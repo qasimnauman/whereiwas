@@ -14,11 +14,19 @@ Keep working when you hit a usage limit. `whereiwas` keeps one record of what yo
 
 You are deep in a task when the 5-hour or weekly limit hits. You switch to another account or tool, and it knows nothing: what you were building, what is half-done, what is next. Chat history does not travel between tools.
 
+## Quick start
+
+1. **Install** it once as a plugin, or in a single project: see [Install](#install).
+2. **Work as usual.** Hooks record what happens. Your tool's model updates `STATE.md` and `TASKS.md` as it goes.
+3. **When a limit hits,** open another tool or account in the same project. It is handed the state automatically and continues from it. No command needed.
+
+Optional: tell it why you stopped with `<cli> note "hit the weekly limit"`, or record a limit your tool did not report with `<cli> limit codex --account work`. (`<cli>` is explained in [Use](#use).)
+
 ## How it works
 
 ```mermaid
 flowchart LR
-  A[Claude Code] -- hook events --> H[.whereiwas/bin/whereiwas.mjs]
+  A[Claude Code] -- hook events --> H[whereiwas runtime]
   B[Codex / Gemini / Cursor / omp] -- hook events --> H
   H --> L[(LOG.jsonl)]
   H --> U[AUTO.md]
@@ -31,7 +39,7 @@ flowchart LR
 ```
 
 - **Hooks record facts** (cheap, deterministic, no model tokens): which tool was last active, files touched, recent prompts, each turn's final reply, git state, and whether the last session ended cleanly or was cut off.
-- **Models record intent** in `STATE.md` and `TASKS.md`: goal, current task, next steps, decisions. The installed `AGENTS.md` block and the `whereiwas` skill tell them when to update it.
+- **Models record intent** in `STATE.md` and `TASKS.md`: goal, current task, next steps, decisions. The session-start context, the `whereiwas` skill and (in a project install) an `AGENTS.md` block tell them when to update it.
 - **After a hard cutoff** the model never got to write anything, so the next session rebuilds what it can from the dead session's own transcript: last requests, files edited, commands run, open todos. That extract is marked untrusted.
 - **At session start** the hook injects all of it into the new session, whichever tool or account you opened.
 
@@ -47,7 +55,7 @@ What the next session is told, beyond your notes:
 
 ## Install
 
-Two ways. Both are local-only and use the same runtime. Requires Node.js 20 or newer.
+Requires Node.js 20 or newer. Two ways, using the same local-only runtime.
 
 ### As a plugin (once, for every project)
 
@@ -56,8 +64,10 @@ Two ways. Both are local-only and use the same runtime. Requires Node.js 20 or n
 | Claude Code | `/plugin marketplace add qasimnauman/whereiwas` then `/plugin install whereiwas@whereiwas` |
 | omp | `omp plugin marketplace add qasimnauman/whereiwas` then `omp plugin install whereiwas@whereiwas` |
 | Codex CLI | `codex plugin marketplace add qasimnauman/whereiwas`, install from `/plugins`, then trust the hooks in `/hooks` |
+| Gemini CLI | needs a separate build, see [docs/plugins.md](docs/plugins.md) |
+| Cursor | not a plugin: use the project install below |
 
-Only the omp plugin has been run end to end so far. Details, Gemini CLI and Cursor: [docs/plugins.md](docs/plugins.md).
+A plugin records in **every project you open**. Add `--scope project` (Claude Code, omp) to limit it, or opt a project out with `{ "enabled": false }` in its `.whereiwas/config.json`. On first use in a project it creates `.whereiwas/` and adds it to `.git/info/exclude` (local to your clone, never committed). It edits none of your files. Details: [docs/plugins.md](docs/plugins.md).
 
 ### In one project (all five tools)
 
@@ -75,11 +85,11 @@ whereiwas init [--tools claude,codex,gemini,cursor,omp] [--share] [--dir <path>]
 whereiwas uninstall [--purge] [--dir <path>]
 ```
 
-`init` is safe to re-run. It merges into existing hook configs without overwriting your own hooks, refuses to touch a config it cannot parse, and changes nothing until every file has been planned.
+`init` is safe to re-run. It merges into existing hook configs without overwriting your own hooks, refuses to touch a config it cannot parse, and changes nothing until every file has been planned. If a project has both a project install and the plugin, the plugin copy does nothing there, so events are not recorded twice.
 
-**Codex only:** open `/hooks` once and trust the project hooks, or Codex skips them. Start Codex, Gemini CLI and Cursor from the project root.
+**Codex only:** open `/hooks` once and trust the hooks (project or plugin), or Codex skips them. Start Codex, Gemini CLI and Cursor from the project root.
 
-### Private vs shared
+#### Private vs shared (project install)
 
 | | Private (default) | `--share` |
 | --- | --- | --- |
@@ -90,34 +100,59 @@ whereiwas uninstall [--purge] [--dir <path>]
 
 Shared mode puts your task notes in git. Do not use it in a public repository unless you are happy for `STATE.md` to be public.
 
+## Which tools
+
+| Tool | Plugin | Project install | Context injected at start | Transcript recovery | Verified |
+| --- | --- | --- | --- | --- | --- |
+| Claude Code | yes | yes | yes | yes | recovery parser on a real transcript; hooks not yet run |
+| omp | yes | yes | no (the model is told to read the files) | no | plugin run end to end |
+| Codex CLI | yes | yes | yes | best effort | no |
+| Gemini CLI | separate build | yes | yes | best effort | no |
+| Cursor | no | yes | yes (field name assumed) | no | no |
+
+"Verified" means run in a real session. Everything else is built to the tool's documentation. See [docs/tools.md](docs/tools.md) and the step-by-step check in [docs/testing.md](docs/testing.md).
+
 ## Use
 
-Mostly nothing: hooks run automatically. Commands inside the project:
+Mostly nothing: hooks run automatically. The commands below use `<cli>` for the runtime script:
+
+- project install: `node .whereiwas/bin/whereiwas.mjs`
+- plugin: the path on the `CLI:` line of the session-start context. You can also just ask the model to run it.
 
 ```sh
-node .whereiwas/bin/whereiwas.mjs status                 # refresh AUTO.md and print the full handoff context
-node .whereiwas/bin/whereiwas.mjs doctor                 # which tools have really delivered events; privacy and secret checks
-node .whereiwas/bin/whereiwas.mjs recover [--file <p>]   # rebuild RECOVERED.md from a transcript on demand
-node .whereiwas/bin/whereiwas.mjs limit codex --account work --resets "19:00"   # record a limit a tool did not report
-node .whereiwas/bin/whereiwas.mjs note "why I stopped"
-node .whereiwas/bin/whereiwas.mjs purge [--all]          # delete recorded data (--all: also STATE.md, TASKS.md, config)
+<cli> status                                    # refresh AUTO.md and print the full handoff context
+<cli> doctor                                    # which tools have really delivered events; privacy and secret checks
+<cli> doctor --report                           # shareable diagnostic: event names and counts only, no content
+<cli> recover [--file <path>]                   # rebuild RECOVERED.md from a transcript on demand
+<cli> limit codex --account work --resets "19:00"   # record a limit a tool did not report
+<cli> note "why I stopped"
+<cli> purge [--all]                             # delete recorded data (--all: also STATE.md, TASKS.md, config)
 ```
 
 Set `WHEREIWAS_ACCOUNT=work` (any label) before launching a tool to record which account was active. Nothing detects the account automatically.
 
-Switching tools without hooks (a web chat, for example)? Paste the output of `status`.
+Switching to a tool without hooks, such as a web chat? Paste the output of `<cli> status`.
 
 ## Configuration
 
-Optional `.whereiwas/config.json`:
+Optional `.whereiwas/config.json`. Every setting also has an environment variable, which wins over the file.
 
-```json
-{ "logPrompts": false, "logCommands": false, "logAssistant": false }
-```
+| Setting | Environment | Default | Effect |
+| --- | --- | --- | --- |
+| `enabled` | `WHEREIWAS_DISABLE=1` turns it off | on | Off: every hook does nothing and writes nothing |
+| `logPrompts` | `WHEREIWAS_LOG_PROMPTS=0` | on | Stop recording your prompts |
+| `logCommands` | `WHEREIWAS_LOG_COMMANDS=0` | on | Stop recording shell commands |
+| `logAssistant` | `WHEREIWAS_LOG_ASSISTANT=0` | on | Stop recording each turn's final reply |
+| `debug` | `WHEREIWAS_DEBUG=1` | off | Also record the **names** (never values) of payload fields, for `doctor --report` |
+| | `WHEREIWAS_ACCOUNT=<label>` | none | Label the active account in the log |
+| | `WHEREIWAS_PROJECT=<dir>` | auto | Plugin mode: force the project directory |
 
-All default to `true`. The environment variables `WHEREIWAS_LOG_PROMPTS=0`, `WHEREIWAS_LOG_COMMANDS=0` and `WHEREIWAS_LOG_ASSISTANT=0` override the file.
+Example: `{ "logPrompts": false, "logCommands": false, "logAssistant": false }`.
 
-Verifying an integration? Set `WHEREIWAS_DEBUG=1` (or `"debug": true`) to also record the **names** of the payload fields each tool sends, then run `doctor --report` for a shareable report with no prompts, replies, commands or paths. See [docs/testing.md](docs/testing.md).
+## Uninstall and delete your data
+
+- **Project install:** `whereiwas uninstall` removes the hooks, skill and managed blocks and keeps your notes. Add `--purge` to delete `.whereiwas/` too.
+- **Plugin:** remove it with the tool's own command, then run `<cli> purge --all` in each project (or delete `.whereiwas/` and the `.whereiwas/` line in `.git/info/exclude`).
 
 ## Limitations
 
@@ -129,10 +164,10 @@ Verifying an integration? Set `WHEREIWAS_DEBUG=1` (or `"debug": true`) to also r
 ## Documentation
 
 - [PRIVACY.md](PRIVACY.md): what is stored, where, and how the no-data-collection promise is enforced
-- [docs/architecture.md](docs/architecture.md): components, data flow, file formats
 - [docs/plugins.md](docs/plugins.md): install as a plugin in Claude Code, omp, Codex or Gemini CLI
 - [docs/tools.md](docs/tools.md): per-tool integration and verification status
 - [docs/testing.md](docs/testing.md): how to test an integration in a real session and what to share
+- [docs/architecture.md](docs/architecture.md): components, data flow, file formats
 - [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md)
 
 ## License

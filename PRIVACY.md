@@ -29,7 +29,7 @@ On macOS and Linux, files in `.whereiwas/` are created readable by you only (`06
 - **No dependencies and no install-time scripts**, so there is no third-party code running on your machine, and installing the package executes nothing.
 - **No reading outside the project, with one exception.** The runtime reads its own `.whereiwas/` folder and runs read-only `git` commands in the project. The exception is recovery: after a session ended without a stop event, it reads the single transcript file that your tool reported in its hook payload (or one you name with `recover --file`) and keeps only the short redacted extract in `RECOVERED.md`. It never scans directories for transcripts and never modifies them.
 
-These are enforced by tests that fail the build if network modules, `fetch`, a dependency or an install script appear: [`test/privacy.test.mjs`](test/privacy.test.mjs). You can also verify it yourself: the whole runtime is under 700 lines in [`runtime/`](runtime), and `init` copies it into your project as readable source.
+These are enforced by tests that fail the build if network modules, `fetch`, a dependency or an install script appear: [`test/privacy.test.mjs`](test/privacy.test.mjs). You can also verify it yourself: the whole runtime is about 800 lines in [`runtime/`](runtime), and both install styles use it as readable source.
 
 ## What does leave your machine
 
