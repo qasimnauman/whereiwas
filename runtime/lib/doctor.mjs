@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
-import { git, loadConfig, PATHS, readEvents, redact, ROOT } from "./store.mjs";
+import { CLI, git, loadConfig, PATHS, readEvents, redact, ROOT, VENDORED } from "./store.mjs";
 
 const TOOL_FILES = {
 	claude: [".claude/settings.local.json", ".claude/settings.json"],
@@ -33,6 +33,7 @@ export function doctor() {
 	const major = Number(process.versions.node.split(".")[0]);
 	if (major >= 20) add("[ok]", `Node.js ${process.versions.node}`);
 	else fail(`Node.js ${process.versions.node} is too old; 20 or newer is required`);
+	add("[ok]", VENDORED ? "install mode: project install (runtime vendored in .whereiwas/)" : `install mode: plugin (runtime at ${CLI}); data in ${ROOT}`);
 
 	for (const [name, path] of [["STATE.md", PATHS.state], ["TASKS.md", PATHS.tasks]]) {
 		if (existsSync(path)) add("[ok]", `${name} present`);
@@ -42,7 +43,7 @@ export function doctor() {
 	lines.push("", "Tools (configured = hook config found; seen = events actually received from a real session):");
 	const events = readEvents(5000);
 	for (const [tool, files] of Object.entries(TOOL_FILES)) {
-		const configured = files.some(f => existsSync(join(ROOT, f)) && readFileSync(join(ROOT, f), "utf8").includes("whereiwas"));
+		const configured = (!VENDORED && tool !== "cursor") || files.some(f => existsSync(join(ROOT, f)) && readFileSync(join(ROOT, f), "utf8").includes("whereiwas"));
 		const mine = events.filter(e => e.tool === tool);
 		if (!configured) add("[--]", `${tool}: not configured here`);
 		else if (!mine.length) add("[warn]", `${tool}: configured, never seen. ${HINTS[tool]}`);

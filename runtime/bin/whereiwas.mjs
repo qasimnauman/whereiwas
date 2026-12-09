@@ -9,11 +9,12 @@
 //   whereiwas.mjs limit <tool> [--account <label>] [--resets "<text>"]   record that a tool hit a usage limit
 //   whereiwas.mjs note "<text>"            record a manual note (e.g. why you are switching)
 //   whereiwas.mjs purge [--all]            delete recorded data (--all also STATE.md, TASKS.md, config.json)
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { defaultResponse, extract, kindOf, startResponse, TOOLS } from "../lib/adapters.mjs";
 import { doctor, report } from "../lib/doctor.mjs";
 import { lastTranscript, recoverTranscript, refreshRecovered } from "../lib/recover.mjs";
-import { appendEvent, buildContext, clip, gitHead, loadConfig, PATHS, PRIVATE_FILE, purge, readEvents, redact, writeAuto } from "../lib/store.mjs";
+import { appendEvent, buildContext, clip, gitHead, HOME, loadConfig, PATHS, PRIVATE_FILE, purge, readEvents, redact, VENDORED, writeAuto } from "../lib/store.mjs";
 
 // Tools whose calls change nothing; logging them only adds noise.
 const READ_ONLY = /^(read|view|grep|glob|find|ls|list|search|web|fetch|todo|task|cat)/i;
@@ -57,6 +58,9 @@ function hook(tool, event) {
 	const cfg = loadConfig();
 
 	let response = defaultResponse(tool, event);
+	// A plugin copy yields to a project install: both would otherwise record every event twice.
+	if (!VENDORED && existsSync(join(HOME, "bin", "whereiwas.mjs"))) return respond(response);
+	if (!cfg.enabled) return respond(response);
 	if (kind === "tool" && x.toolName && READ_ONLY.test(x.toolName)) return respond(response);
 
 	// Rebuild AUTO.md (and any recovery) before logging the new start, so they describe the previous session.
