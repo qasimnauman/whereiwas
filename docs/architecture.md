@@ -14,7 +14,9 @@
 
 ## Install modes
 
-`store.mjs` decides where it runs. If the runtime sits inside a folder named `.whereiwas` it is a **project install** and the project is the parent. Otherwise it is a **plugin install**: the project is `WHEREIWAS_PROJECT` or `CLAUDE_PROJECT_DIR`, or the nearest directory from the working directory upward that has `.git` or `.whereiwas`. The data folder is `<project>/.whereiwas/` in both. In plugin mode the first write seeds `STATE.md` and `TASKS.md` and adds the folder to `.git/info/exclude`. A plugin copy does nothing when the project also has a project install, and every hook is a no-op when `enabled` is false.
+`store.mjs` decides where it runs. If the runtime sits inside a folder named `.whereiwas` it is a **project install** and the project is the parent. Otherwise it is a **plugin install**: the project is `WHEREIWAS_PROJECT` or `CLAUDE_PROJECT_DIR`, or the nearest directory from the working directory upward that has `.git` or `.whereiwas`. The data folder is `<project>/.whereiwas/` in both. In plugin mode the first write seeds `STATE.md` and `TASKS.md` (from `runtime/templates/`) and adds the folder to `.git/info/exclude`. A plugin copy does nothing when the project also has a project install, and every hook is a no-op when `enabled` is false.
+
+**Team mode** is on when `.whereiwas/team.json` exists. `PATHS.state` and `PATHS.tasks` then point at `.whereiwas/team/<name>/` for the current developer (`team.mjs`: name from `WHEREIWAS_USER`, `git config user.name`, or the OS user, reduced to a safe slug), and everything else stays where it was. The session context adds the other developers' summaries, read through `safeRead` (regular files only) and clipped. See [team.md](team.md).
 
 The runtime is vendored (copied into the project) instead of called through `npx` or a global install, because hooks fire often and must start fast and offline, and because users can read exactly what runs.
 

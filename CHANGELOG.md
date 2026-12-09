@@ -6,6 +6,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- Team mode: `whereiwas init --team` gives each developer their own `STATE.md` and `TASKS.md` under `.whereiwas/team/<name>/`, so several people can work at once without merge conflicts. The session context lists teammates' work, and `team` prints a roster. `--share` is documented as a sequential handoff. See `docs/team.md`.
 - Plugin builds: Claude Code plugin and marketplace, Codex plugin (portable `plugin.json`) and marketplace, and an omp extension, all driven by the same runtime. A standalone Gemini CLI extension can be built with `node scripts/build-plugin.mjs --gemini <dir>`. Hook files are generated from the installer's event table and checked in tests.
 - Plugin mode: the runtime finds the project from `CLAUDE_PROJECT_DIR`, `WHEREIWAS_PROJECT` or the working directory, seeds `.whereiwas/`, excludes it through `.git/info/exclude`, yields to a project install, and can be disabled per project (`enabled: false`) or globally (`WHEREIWAS_DISABLE=1`).
 - Session-start context now includes the CLI path and a short protocol, since a plugin cannot add an `AGENTS.md` block.

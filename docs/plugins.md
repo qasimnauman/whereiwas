@@ -55,7 +55,7 @@ Layout:
 | `hooks/codex.json` | Codex |
 | `hooks/omp.ts`, `package.json` `omp.extensions` | omp |
 | `skills/whereiwas/SKILL.md` | all of the above, and copied by `whereiwas init` |
-| `runtime/`, `templates/` | the hooks call the runtime; the first run copies the templates |
+| `runtime/` | the hooks call the runtime; the first run copies the templates in `runtime/templates/` |
 
 ## Uninstall
 

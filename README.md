@@ -81,7 +81,7 @@ node whereiwas/bin/whereiwas.mjs init --dir /path/to/your/project
 Once published: `npx whereiwas init` inside your project.
 
 ```sh
-whereiwas init [--tools claude,codex,gemini,cursor,omp] [--share] [--dir <path>]
+whereiwas init [--tools claude,codex,gemini,cursor,omp] [--share | --team] [--dir <path>]
 whereiwas uninstall [--purge] [--dir <path>]
 ```
 
@@ -89,16 +89,21 @@ whereiwas uninstall [--purge] [--dir <path>]
 
 **Codex only:** open `/hooks` once and trust the hooks (project or plugin), or Codex skips them. Start Codex, Gemini CLI and Cursor from the project root.
 
-#### Private vs shared (project install)
+#### Private, shared or team (project install)
 
-| | Private (default) | `--share` |
-| --- | --- | --- |
-| `.whereiwas/` and generated configs | git-ignored, stay on your machine | committed, so teammates get the same setup |
-| `STATE.md`, `TASKS.md` | git-ignored | committed |
-| `LOG.jsonl`, `AUTO.md`, `RECOVERED.md` | git-ignored | git-ignored |
-| Claude Code hooks go to | `.claude/settings.local.json` | `.claude/settings.json` |
+| | Private (default) | `--share` | `--team` |
+| --- | --- | --- | --- |
+| `.whereiwas/` runtime and generated configs | git-ignored, stay on your machine | committed | committed |
+| Notes | `STATE.md`, `TASKS.md`: git-ignored | `STATE.md`, `TASKS.md`: committed, one set for the project | `.whereiwas/team/<you>/`: committed, one folder per developer |
+| `LOG.jsonl`, `AUTO.md`, `RECOVERED.md`, `config.json` | git-ignored | git-ignored | git-ignored |
+| Claude Code hooks go to | `.claude/settings.local.json` | `.claude/settings.json` | `.claude/settings.json` |
+| Good for | you alone | handing work to a colleague, one after another | several people working at the same time |
 
-Shared mode puts your task notes in git. Do not use it in a public repository unless you are happy for `STATE.md` to be public.
+**`--share` is a sequential handoff, not concurrent work.** There is one `STATE.md`. If two people edit it at the same time, git reports a conflict. Use `--team` for that.
+
+**`--team`** gives each developer their own `STATE.md` and `TASKS.md` under `.whereiwas/team/<name>/`, so merges never conflict. At session start each developer's tool sees its own notes plus a short summary of what each teammate is doing, and `<cli> team` lists everyone. The name comes from `WHEREIWAS_USER`, else `git config user.name`. Teammates just pull; their own folder is created the first time they start a session. Details and limits: [docs/team.md](docs/team.md).
+
+Both put your task notes in git, and git history keeps them. Do not use either in a public repository unless you are happy for the notes to be public.
 
 ## Which tools
 
@@ -126,6 +131,7 @@ Mostly nothing: hooks run automatically. The commands below use `<cli>` for the 
 <cli> recover [--file <path>]                   # rebuild RECOVERED.md from a transcript on demand
 <cli> limit codex --account work --resets "19:00"   # record a limit a tool did not report
 <cli> note "why I stopped"
+<cli> team                                      # team mode: who is working on what
 <cli> purge [--all]                             # delete recorded data (--all: also STATE.md, TASKS.md, config)
 ```
 
@@ -146,6 +152,7 @@ Optional `.whereiwas/config.json`. Every setting also has an environment variabl
 | `debug` | `WHEREIWAS_DEBUG=1` | off | Also record the **names** (never values) of payload fields, for `doctor --report` |
 | | `WHEREIWAS_ACCOUNT=<label>` | none | Label the active account in the log |
 | | `WHEREIWAS_PROJECT=<dir>` | auto | Plugin mode: force the project directory |
+| | `WHEREIWAS_USER=<name>` | git user.name | Team mode: your folder name under `.whereiwas/team/` |
 
 Example: `{ "logPrompts": false, "logCommands": false, "logAssistant": false }`.
 
@@ -166,6 +173,7 @@ Example: `{ "logPrompts": false, "logCommands": false, "logAssistant": false }`.
 - [PRIVACY.md](PRIVACY.md): what is stored, where, and how the no-data-collection promise is enforced
 - [docs/plugins.md](docs/plugins.md): install as a plugin in Claude Code, omp, Codex or Gemini CLI
 - [docs/tools.md](docs/tools.md): per-tool integration and verification status
+- [docs/team.md](docs/team.md): team mode, several people in one repository
 - [docs/testing.md](docs/testing.md): how to test an integration in a real session and what to share
 - [docs/architecture.md](docs/architecture.md): components, data flow, file formats
 - [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md)

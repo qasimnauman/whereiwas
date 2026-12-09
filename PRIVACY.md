@@ -29,7 +29,7 @@ On macOS and Linux, files in `.whereiwas/` are created readable by you only (`06
 - **No dependencies and no install-time scripts**, so there is no third-party code running on your machine, and installing the package executes nothing.
 - **No reading outside the project, with one exception.** The runtime reads its own `.whereiwas/` folder and runs read-only `git` commands in the project. The exception is recovery: after a session ended without a stop event, it reads the single transcript file that your tool reported in its hook payload (or one you name with `recover --file`) and keeps only the short redacted extract in `RECOVERED.md`. It never scans directories for transcripts and never modifies them.
 
-These are enforced by tests that fail the build if network modules, `fetch`, a dependency or an install script appear: [`test/privacy.test.mjs`](test/privacy.test.mjs). You can also verify it yourself: the whole runtime is about 800 lines in [`runtime/`](runtime), and both install styles use it as readable source.
+These are enforced by tests that fail the build if network modules, `fetch`, a dependency or an install script appear: [`test/privacy.test.mjs`](test/privacy.test.mjs). You can also verify it yourself: the whole runtime is about 1,000 lines in [`runtime/`](runtime), and both install styles use it as readable source.
 
 ## What does leave your machine
 
@@ -47,7 +47,7 @@ How the tools and providers handle that data is governed by their own policies, 
 - **Share diagnostics without sharing content:** `node .whereiwas/bin/whereiwas.mjs doctor --report` prints event names, counts and (with `WHEREIWAS_DEBUG=1`) the names of payload fields, never prompts, replies, commands, file paths or notes. Debug mode is off by default and records field names only, never their values.
 - **Delete everything recorded:** `node .whereiwas/bin/whereiwas.mjs purge` (add `--all` for `STATE.md`, `TASKS.md`, config).
 - **Remove the tool:** `whereiwas uninstall --purge`.
-- **Keep it off git:** the default install git-ignores all of `.whereiwas/`. `--share` commits only `STATE.md`, `TASKS.md` and the runtime, never the log. Review `STATE.md` before committing it anywhere public.
+- **Keep it off git:** the default install git-ignores all of `.whereiwas/`. `--share` commits only `STATE.md`, `TASKS.md` and the runtime, never the log. `--team` commits each developer's own notes under `.whereiwas/team/` and the runtime, never the log, `AUTO.md` or `config.json`. Git history keeps committed notes, so review them before committing anywhere public.
 
 ## Limits of redaction
 
