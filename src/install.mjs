@@ -4,11 +4,14 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { developerName } from "../runtime/lib/team.mjs";
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RUNTIME = join(PKG, "runtime");
 const TEMPLATES = join(PKG, "templates");
 const tpl = name => readFileSync(join(TEMPLATES, name), "utf8");
+/** Seed text for STATE.md and TASKS.md; the same files the runtime uses when it seeds a project itself. */
+const seed = name => readFileSync(join(RUNTIME, "templates", name), "utf8");
 /** The skill is shipped once, in the plugin's `skills/` directory, and reused by the project installer. */
 const skillText = () => readFileSync(join(PKG, "skills", "whereiwas", "SKILL.md"), "utf8");
 
@@ -144,13 +147,18 @@ const dump = doc => `${JSON.stringify(doc, null, "\t")}\n`;
  * Install whereiwas into `dir`.
  * share=false (default): everything stays private to this machine (git-ignored).
  * share=true: hook configs, runtime, STATE.md and TASKS.md are meant to be committed; only recorded data is ignored.
+ *   This is a handoff between people one after another; two people editing the same STATE.md will conflict.
+ * team=true: like share, but each developer writes only .whereiwas/team/<name>/, so concurrent work never conflicts.
+ *   Once .whereiwas/team.json exists, a re-run keeps team mode.
  */
-export function init({ dir = process.cwd(), tools = ALL_TOOLS, share = false } = {}) {
+export function init({ dir = process.cwd(), tools = ALL_TOOLS, share = false, team = false } = {}) {
 	const root = resolve(dir);
 	const unknown = tools.filter(t => !ALL_TOOLS.includes(t));
 	if (unknown.length) throw new Error(`unknown tool(s): ${unknown.join(", ")}. Supported: ${ALL_TOOLS.join(", ")}`);
 	if (!existsSync(root)) throw new Error(`directory not found: ${root}`);
 	const p = project(root);
+	const teamMode = team || p.exists(".whereiwas/team.json");
+	share = share || teamMode;
 	const plan = new Map();
 
 	for (const tool of tools) {
@@ -164,7 +172,7 @@ export function init({ dir = process.cwd(), tools = ALL_TOOLS, share = false } =
 	}
 	if (tools.includes("omp")) plan.set(OMP_HOOK, readFileSync(join(PKG, "hooks", "omp.ts"), "utf8"));
 
-	plan.set("AGENTS.md", upsertBlock(p.read("AGENTS.md") ?? "", AGENTS_START, AGENTS_END, tpl("agents-block.md")));
+	plan.set("AGENTS.md", upsertBlock(p.read("AGENTS.md") ?? "", AGENTS_START, AGENTS_END, tpl(teamMode ? "agents-block-team.md" : "agents-block.md")));
 
 	if (tools.includes("claude")) {
 		const rootClaude = p.read("CLAUDE.md");
@@ -187,17 +195,32 @@ export function init({ dir = process.cwd(), tools = ALL_TOOLS, share = false } =
 		: [];
 	const created = [...plan.keys()].filter(rel => !p.exists(rel) && rel !== ".gitignore");
 	const ignoreBody = share
-		? [".whereiwas/LOG.jsonl", ".whereiwas/AUTO.md", ".whereiwas/RECOVERED.md", ".whereiwas/errors.log"]
+		? [".whereiwas/LOG.jsonl", ".whereiwas/AUTO.md", ".whereiwas/RECOVERED.md", ".whereiwas/errors.log", ".whereiwas/config.json"]
 		: [...new Set([".whereiwas/", ...previous, ...created])];
 	plan.set(".gitignore", upsertBlock(gitignore, IGNORE_START, IGNORE_END, ignoreBody.join("\n")));
 
 	// Everything parsed and planned: now touch the disk.
 	mkdirSync(p.abs(".whereiwas"), { recursive: true, mode: 0o700 });
 	cpSync(RUNTIME, p.abs(".whereiwas"), { recursive: true });
-	for (const name of ["STATE.md", "TASKS.md"]) if (!p.exists(`.whereiwas/${name}`)) p.write(`.whereiwas/${name}`, tpl(name));
+	let me = null;
+	let migrated = false;
+	if (teamMode) {
+		me = developerName({ cwd: root });
+		if (!p.exists(".whereiwas/team.json")) p.write(".whereiwas/team.json", `${JSON.stringify({ version: 1 }, null, "\t")}\n`);
+		for (const name of ["STATE.md", "TASKS.md"]) {
+			const own = `.whereiwas/team/${me}/${name}`;
+			if (p.exists(own)) continue;
+			const old = `.whereiwas/${name}`;
+			// A project that used the shared files before: they become this developer's own notes.
+			if (p.exists(old)) (p.write(own, p.read(old)), rmSync(p.abs(old)), (migrated = true));
+			else p.write(own, seed(name));
+		}
+	} else {
+		for (const name of ["STATE.md", "TASKS.md"]) if (!p.exists(`.whereiwas/${name}`)) p.write(`.whereiwas/${name}`, seed(name));
+	}
 	for (const [rel, text] of plan) p.write(rel, text);
 
-	return { root, share, tools, written: [".whereiwas/", ...plan.keys()], ignored: ignoreBody };
+	return { root, share, team: teamMode, me, migrated, tools, written: [".whereiwas/", ...plan.keys()], ignored: ignoreBody };
 }
 
 /** Remove everything `init` added. Recorded data (STATE.md, TASKS.md, log) is kept unless `purge` is set. */
@@ -232,8 +255,8 @@ export function uninstall({ dir = process.cwd(), purge = false } = {}) {
 	}
 	if (p.exists(".whereiwas")) {
 		if (purge) rmSync(p.abs(".whereiwas"), { recursive: true, force: true });
-		else for (const sub of ["bin", "lib"]) rmSync(p.abs(`.whereiwas/${sub}`), { recursive: true, force: true });
-		removed.push(purge ? ".whereiwas/" : ".whereiwas/bin, .whereiwas/lib");
+		else for (const sub of ["bin", "lib", "templates"]) rmSync(p.abs(`.whereiwas/${sub}`), { recursive: true, force: true });
+		removed.push(purge ? ".whereiwas/" : ".whereiwas/bin, .whereiwas/lib, .whereiwas/templates");
 	}
 	return { root, removed, keptData: !purge && p.exists(".whereiwas") };
 }

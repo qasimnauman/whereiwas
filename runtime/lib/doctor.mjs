@@ -3,7 +3,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
-import { CLI, git, loadConfig, PATHS, readEvents, redact, ROOT, VENDORED } from "./store.mjs";
+import { CLI, git, HOME, loadConfig, ME, PATHS, readEvents, redact, ROOT, TEAM, VENDORED } from "./store.mjs";
+import { safeRead, teammates } from "./team.mjs";
 
 const TOOL_FILES = {
 	claude: [".claude/settings.local.json", ".claude/settings.json"],
@@ -34,6 +35,8 @@ export function doctor() {
 	if (major >= 20) add("[ok]", `Node.js ${process.versions.node}`);
 	else fail(`Node.js ${process.versions.node} is too old; 20 or newer is required`);
 	add("[ok]", VENDORED ? "install mode: project install (runtime vendored in .whereiwas/)" : `install mode: plugin (runtime at ${CLI}); data in ${ROOT}`);
+	const mates = TEAM ? teammates(HOME, ME) : [];
+	if (TEAM) add("[ok]", `team mode: you are "${ME}"; ${mates.length} teammate(s)${mates.length ? `: ${mates.join(", ")}` : ""}`);
 
 	for (const [name, path] of [["STATE.md", PATHS.state], ["TASKS.md", PATHS.tasks]]) {
 		if (existsSync(path)) add("[ok]", `${name} present`);
@@ -60,12 +63,18 @@ export function doctor() {
 		else add("[ok]", "no recorded data is tracked by git");
 		if (git(["check-ignore", ".whereiwas/LOG.jsonl"])) add("[ok]", "LOG.jsonl is git-ignored");
 		else add("[warn]", "LOG.jsonl is not git-ignored; re-run `whereiwas init` or add .whereiwas/LOG.jsonl to .gitignore");
-		if (git(["ls-files", ".whereiwas/STATE.md", ".whereiwas/TASKS.md"])) add("[warn]", "STATE.md/TASKS.md are tracked by git (shared mode). Review them before pushing");
+		if (TEAM) {
+			if (git(["ls-files", `.whereiwas/team/${ME}/STATE.md`])) add("[ok]", "your STATE.md is committed, so teammates can see it");
+			else add("[warn]", `your notes (.whereiwas/team/${ME}/) are not committed yet; teammates cannot see them until you commit and push`);
+		} else if (git(["ls-files", ".whereiwas/STATE.md", ".whereiwas/TASKS.md"])) {
+			add("[warn]", "STATE.md/TASKS.md are tracked by git (shared mode). Review them before pushing");
+		}
 	}
-	for (const [name, path] of [["STATE.md", PATHS.state], ["TASKS.md", PATHS.tasks], ["AUTO.md", PATHS.auto], ["RECOVERED.md", PATHS.recovered]]) {
-		if (!existsSync(path)) continue;
-		const text = readFileSync(path, "utf8");
-		if (redact(text) !== text) add("[warn]", `${name} contains something that looks like a secret; it is masked in injected context, but remove it`);
+	const watched = [["STATE.md", PATHS.state], ["TASKS.md", PATHS.tasks], ["AUTO.md", PATHS.auto], ["RECOVERED.md", PATHS.recovered]];
+	for (const mate of mates) for (const f of ["STATE.md", "TASKS.md"]) watched.push([`team/${mate}/${f}`, join(HOME, "team", mate, f)]);
+	for (const [name, path] of watched) {
+		const text = safeRead(path);
+		if (text && redact(text) !== text) add("[warn]", `${name} contains something that looks like a secret; it is masked in injected context, but remove it${name.startsWith("team/") ? " (ask the author)" : ""}`);
 	}
 	const cfg = loadConfig();
 	add("[ok]", `recording: prompts ${cfg.logPrompts ? "on" : "off"}, commands ${cfg.logCommands ? "on" : "off"}, assistant text ${cfg.logAssistant ? "on" : "off"}`);

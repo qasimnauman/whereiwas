@@ -46,8 +46,6 @@ export function buildGeminiExtension(dir) {
 	mkdirSync(join(out, "hooks"), { recursive: true });
 	cpSync(join(PKG, "runtime"), join(out, "runtime"), { recursive: true });
 	cpSync(join(PKG, "skills"), join(out, "skills"), { recursive: true });
-	mkdirSync(join(out, "templates"), { recursive: true });
-	for (const name of ["STATE.md", "TASKS.md"]) cpSync(join(PKG, "templates", name), join(out, "templates", name));
 	cpSync(join(PKG, "LICENSE"), join(out, "LICENSE"));
 	writeFileSync(join(out, "hooks", "hooks.json"), dump(pluginHookDoc("gemini")));
 	writeFileSync(join(out, "gemini-extension.json"), dump({ name: pkg.name, version: pkg.version, description: pkg.description }));

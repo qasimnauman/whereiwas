@@ -10,11 +10,10 @@ import { git, REPO, tempDir } from "./helpers.mjs";
 const readJson = (...parts) => JSON.parse(readFileSync(join(REPO, ...parts), "utf8"));
 const pkg = readJson("package.json");
 
-/** A plugin directory laid out like an installed plugin: runtime/ and templates/ side by side, outside any project. */
+/** A plugin directory laid out like an installed plugin: just runtime/, outside any project. */
 function pluginDir() {
 	const dir = tempDir();
 	cpSync(join(REPO, "runtime"), join(dir, "runtime"), { recursive: true });
-	cpSync(join(REPO, "templates"), join(dir, "templates"), { recursive: true });
 	return dir;
 }
 
@@ -86,7 +85,7 @@ test("plugin mode creates the data folder in the project, not in the plugin, and
 	assert.equal(r.status, 0);
 
 	for (const f of ["STATE.md", "TASKS.md", "AUTO.md", "LOG.jsonl"]) assert.ok(existsSync(join(project, ".whereiwas", f)), f);
-	assert.deepEqual(readdirSync(plugin).sort(), ["runtime", "templates"], "nothing is written into the plugin directory");
+	assert.deepEqual(readdirSync(plugin).sort(), ["runtime"], "nothing is written into the plugin directory");
 	assert.match(readFileSync(join(project, ".git/info/exclude"), "utf8"), /^\.whereiwas\/$/m);
 	assert.equal(git(project, "status", "--short").stdout.trim(), "", ".whereiwas must not show up as untracked");
 });
@@ -156,7 +155,7 @@ test("doctor reports plugin mode and treats plugin-covered tools as configured",
 test("the Gemini extension build is self-contained and its hook file uses ${extensionPath}", () => {
 	const out = join(tempDir(), "whereiwas");
 	buildGeminiExtension(out);
-	for (const f of ["gemini-extension.json", "hooks/hooks.json", "runtime/bin/whereiwas.mjs", "templates/STATE.md", "skills/whereiwas/SKILL.md", "LICENSE"]) assert.ok(existsSync(join(out, f)), f);
+	for (const f of ["gemini-extension.json", "hooks/hooks.json", "runtime/bin/whereiwas.mjs", "runtime/templates/STATE.md", "skills/whereiwas/SKILL.md", "LICENSE"]) assert.ok(existsSync(join(out, f)), f);
 	const manifest = JSON.parse(readFileSync(join(out, "gemini-extension.json"), "utf8"));
 	assert.equal(manifest.name, "whereiwas");
 	assert.equal(manifest.version, pkg.version);

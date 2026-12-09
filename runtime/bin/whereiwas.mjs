@@ -9,12 +9,13 @@
 //   whereiwas.mjs limit <tool> [--account <label>] [--resets "<text>"]   record that a tool hit a usage limit
 //   whereiwas.mjs note "<text>"            record a manual note (e.g. why you are switching)
 //   whereiwas.mjs purge [--all]            delete recorded data (--all also STATE.md, TASKS.md, config.json)
+//   whereiwas.mjs team                     list the developers in a team project and what each is working on
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { defaultResponse, extract, kindOf, startResponse, TOOLS } from "../lib/adapters.mjs";
 import { doctor, report } from "../lib/doctor.mjs";
 import { lastTranscript, recoverTranscript, refreshRecovered } from "../lib/recover.mjs";
-import { appendEvent, buildContext, clip, gitHead, HOME, loadConfig, PATHS, PRIVATE_FILE, purge, readEvents, redact, VENDORED, writeAuto } from "../lib/store.mjs";
+import { appendEvent, buildContext, clip, gitHead, HOME, loadConfig, PATHS, PRIVATE_FILE, purge, readEvents, redact, TEAM, teamRoster, VENDORED, writeAuto } from "../lib/store.mjs";
 
 // Tools whose calls change nothing; logging them only adds noise.
 const READ_ONLY = /^(read|view|grep|glob|find|ls|list|search|web|fetch|todo|task|cat)/i;
@@ -165,8 +166,11 @@ try {
 			process.stdout.write(removed.length ? `Removed:\n${removed.map(p => `  ${p}`).join("\n")}\n` : "Nothing to remove.\n");
 			break;
 		}
+		case "team":
+			process.stdout.write(`${TEAM ? teamRoster() : "Team mode is off. Run `whereiwas init --team` in the project to turn it on."}\n`);
+			break;
 		default:
-			process.stderr.write("usage: whereiwas.mjs hook <tool> <event> | status | doctor [--report] | recover [--file p] | limit <tool> | note <text> | purge [--all]\n");
+			process.stderr.write("usage: whereiwas.mjs hook <tool> <event> | status | doctor [--report] | recover [--file p] | limit <tool> | note <text> | purge [--all] | team\n");
 			process.exitCode = 1;
 	}
 } catch (err) {
