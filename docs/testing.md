@@ -51,3 +51,7 @@ For each tool, one message with:
 5. Anything unexpected: a trust prompt, a hook error shown by the tool, a slow start.
 
 If a tool shows `No events received`, also send what its own hook screen says (step 1) and whether you started it from the project root.
+
+## Testing the plugin build instead
+
+Skip `init`. Install the plugin as described in [plugins.md](plugins.md) in a scratch project, set `WHEREIWAS_DEBUG=1` before starting the tool, and run the same steps. The data folder is created on the first event, and `node <plugin>/runtime/bin/whereiwas.mjs doctor --report` prints the same report; the exact script path is on the `CLI:` line of the session-start context. `doctor` should say `install mode: plugin`.

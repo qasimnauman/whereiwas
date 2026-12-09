@@ -14,7 +14,7 @@ No integration has been run end to end inside a real session of each tool yet. O
 | Codex CLI | `.codex/hooks.json` | `hookSpecificOutput.additionalContext` on `SessionStart`. The installer sets `additionalContextLimit: 4000`, because Codex truncates above 2500 tokens by default | Documented, including the output format. Hooks must be trusted via `/hooks`. `transcript_path` may be null and Codex says the transcript format is not stable, so recovery is best effort |
 | Gemini CLI | `.gemini/settings.json`, plus `GEMINI.md` importing `AGENTS.md` | `hookSpecificOutput.additionalContext` on `SessionStart`; `AfterAgent` carries `prompt_response` | Documented. Transcript recovery is best effort and unverified |
 | Cursor | `.cursor/hooks.json` | `additional_context` | Hook events documented. The `sessionStart` output field is **assumed**: the documentation I could reach lists `additional_context` for other events only. `AGENTS.md` is the fallback |
-| omp | `.omp/hooks/pre/whereiwas.ts` | none (logging only); the `AGENTS.md` block tells the model to read the files | Event names documented; payload fields **assumed** |
+| omp | `.omp/hooks/pre/whereiwas.ts` (project install) or the plugin's `package.json` `omp.extensions` | none (logging only); the `AGENTS.md` block, or in plugin mode the skill, tells the model to read the files | Run end to end once as a plugin: `session_start`, `before_agent_start` (field `prompt`), `agent_end` and `session_shutdown` arrived. `tool_result` payload fields are still **assumed** |
 
 ## Notes
 

@@ -5,11 +5,16 @@
 | Part | Where | Runs when |
 | --- | --- | --- |
 | Installer | `bin/whereiwas.mjs`, `src/install.mjs` | you run `init` / `uninstall` |
-| Runtime CLI | `runtime/bin/whereiwas.mjs` → copied to `<project>/.whereiwas/bin/` | a tool fires a hook; you run `status`, `doctor`, `recover`, `limit`, `note`, `purge` |
+| Runtime CLI | `runtime/bin/whereiwas.mjs` → copied to `<project>/.whereiwas/bin/`, or run in place from a plugin | a tool fires a hook; you run `status`, `doctor`, `recover`, `limit`, `note`, `purge` |
 | Adapters | `runtime/lib/adapters.mjs` | one table per tool: event names, payload fields, injection format |
 | Store | `runtime/lib/store.mjs` | log, snapshot (`AUTO.md`), injected context, redaction, config |
 | Recovery | `runtime/lib/recover.mjs` | session start after a cut-off session; `recover` |
 | Doctor | `runtime/lib/doctor.mjs` | `doctor` |
+| Plugin files | `.claude-plugin/`, `plugin.json`, `.agents/`, `hooks/`, `skills/` | a tool's plugin system loads them; see [plugins.md](plugins.md) |
+
+## Install modes
+
+`store.mjs` decides where it runs. If the runtime sits inside a folder named `.whereiwas` it is a **project install** and the project is the parent. Otherwise it is a **plugin install**: the project is `WHEREIWAS_PROJECT` or `CLAUDE_PROJECT_DIR`, or the nearest directory from the working directory upward that has `.git` or `.whereiwas`. The data folder is `<project>/.whereiwas/` in both. In plugin mode the first write seeds `STATE.md` and `TASKS.md` and adds the folder to `.git/info/exclude`. A plugin copy does nothing when the project also has a project install, and every hook is a no-op when `enabled` is false.
 
 The runtime is vendored (copied into the project) instead of called through `npx` or a global install, because hooks fire often and must start fast and offline, and because users can read exactly what runs.
 

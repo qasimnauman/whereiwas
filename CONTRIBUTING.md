@@ -21,9 +21,10 @@ npm run dogfood          # install whereiwas into this repo (private mode, git-i
 
 | Path | Purpose |
 | --- | --- |
-| `runtime/` | Copied verbatim into a user's `.whereiwas/`. Hooks run this. |
-| `src/`, `bin/` | The installer (`init`, `uninstall`). Not copied into projects. |
-| `templates/` | Files the installer writes: `STATE.md`, `TASKS.md`, the `AGENTS.md` block, the skill, the omp hook |
+| `runtime/` | Copied verbatim into a user's `.whereiwas/`, and run in place by the plugins. Hooks run this. |
+| `src/`, `bin/` | The installer (`init`, `uninstall`) and the plugin file generator. Not copied into projects. |
+| `templates/` | `STATE.md`, `TASKS.md` and the `AGENTS.md` block |
+| `skills/`, `hooks/`, `.claude-plugin/`, `.agents/`, `plugin.json` | The plugin build. `hooks/hooks.json` and `hooks/codex.json` are generated: run `npm run build:plugin` after changing the event table in `src/install.mjs` |
 | `test/` | `node:test` suites |
 | `docs/` | Architecture and per-tool notes |
 

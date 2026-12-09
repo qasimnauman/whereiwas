@@ -8,7 +8,7 @@ Keep working when you hit a usage limit. `whereiwas` keeps one record of what yo
 - **Tool neutral.** Works with Claude Code, Codex CLI, Gemini CLI, Cursor and [omp](https://github.com/can1357/oh-my-pi).
 - **Plain files.** State is Markdown and JSONL inside the project's `.whereiwas/` folder. Read it, edit it, delete it.
 
-> Status: **alpha**. The core is covered by tests, and transcript recovery was checked against a real Claude Code transcript. The hook wiring for each tool has not yet been verified in real sessions; `doctor` tells you what each tool has actually delivered on your machine. See [docs/tools.md](docs/tools.md).
+> Status: **alpha**. The core is covered by tests, and transcript recovery was checked against a real Claude Code transcript. The omp plugin has been run end to end; the other integrations are built to each tool's documentation but not yet verified in real sessions. `doctor` tells you what each tool has actually delivered on your machine. See [docs/tools.md](docs/tools.md).
 
 ## The problem
 
@@ -47,7 +47,21 @@ What the next session is told, beyond your notes:
 
 ## Install
 
-Requires Node.js 20 or newer. Until the package is published, run it from a clone:
+Two ways. Both are local-only and use the same runtime. Requires Node.js 20 or newer.
+
+### As a plugin (once, for every project)
+
+| Tool | Commands |
+| --- | --- |
+| Claude Code | `/plugin marketplace add qasimnauman/whereiwas` then `/plugin install whereiwas@whereiwas` |
+| omp | `omp plugin marketplace add qasimnauman/whereiwas` then `omp plugin install whereiwas@whereiwas` |
+| Codex CLI | `codex plugin marketplace add qasimnauman/whereiwas`, install from `/plugins`, then trust the hooks in `/hooks` |
+
+Only the omp plugin has been run end to end so far. Details, Gemini CLI and Cursor: [docs/plugins.md](docs/plugins.md).
+
+### In one project (all five tools)
+
+Until the package is published, run it from a clone:
 
 ```sh
 git clone https://github.com/qasimnauman/whereiwas.git
@@ -116,6 +130,7 @@ Verifying an integration? Set `WHEREIWAS_DEBUG=1` (or `"debug": true`) to also r
 
 - [PRIVACY.md](PRIVACY.md): what is stored, where, and how the no-data-collection promise is enforced
 - [docs/architecture.md](docs/architecture.md): components, data flow, file formats
+- [docs/plugins.md](docs/plugins.md): install as a plugin in Claude Code, omp, Codex or Gemini CLI
 - [docs/tools.md](docs/tools.md): per-tool integration and verification status
 - [docs/testing.md](docs/testing.md): how to test an integration in a real session and what to share
 - [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md)

@@ -17,6 +17,8 @@ Only inside `<your project>/.whereiwas/`:
 
 Installation also adds hook entries to your tools' config files, an instruction block to `AGENTS.md`, and a managed block to `.gitignore`. `whereiwas uninstall` removes them.
 
+**Plugin mode** (installed through a tool's plugin system instead of `whereiwas init`) edits none of your files. On the first run in a project it creates `.whereiwas/` there and appends one line, `.whereiwas/`, to that clone's `.git/info/exclude`, a local file that git never commits. It writes nothing into the plugin's own directory.
+
 On macOS and Linux, files in `.whereiwas/` are created readable by you only (`0600`, directory `0700`).
 
 ## What is never done
@@ -41,6 +43,7 @@ How the tools and providers handle that data is governed by their own policies, 
 ## Your controls
 
 - **Stop recording prompts, commands or assistant replies:** `{ "logPrompts": false, "logCommands": false, "logAssistant": false }` in `.whereiwas/config.json`, or `WHEREIWAS_LOG_PROMPTS=0` / `WHEREIWAS_LOG_COMMANDS=0` / `WHEREIWAS_LOG_ASSISTANT=0`.
+- **Turn it off for a project or everywhere:** `{ "enabled": false }` in `.whereiwas/config.json`, or `WHEREIWAS_DISABLE=1`. A disabled hook writes nothing and creates no folder. This matters for plugin installs, which record in every project where the plugin is enabled.
 - **Share diagnostics without sharing content:** `node .whereiwas/bin/whereiwas.mjs doctor --report` prints event names, counts and (with `WHEREIWAS_DEBUG=1`) the names of payload fields, never prompts, replies, commands, file paths or notes. Debug mode is off by default and records field names only, never their values.
 - **Delete everything recorded:** `node .whereiwas/bin/whereiwas.mjs purge` (add `--all` for `STATE.md`, `TASKS.md`, config).
 - **Remove the tool:** `whereiwas uninstall --purge`.
