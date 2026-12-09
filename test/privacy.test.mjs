@@ -7,7 +7,7 @@ import { join, relative } from "node:path";
 import { test } from "node:test";
 import { REPO } from "./helpers.mjs";
 
-const SOURCE_DIRS = ["bin", "src", "runtime", "templates"];
+const SOURCE_DIRS = ["bin", "src", "runtime", "templates", "hooks"];
 
 function sourceFiles() {
 	const out = [];
@@ -68,5 +68,5 @@ test("the package has no dependencies and no install-time scripts", () => {
 
 test("the published file list excludes everything but the product", () => {
 	const pkg = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"));
-	assert.deepEqual([...pkg.files].sort(), ["LICENSE", "PRIVACY.md", "README.md", "bin", "runtime", "src", "templates"]);
+	assert.deepEqual([...pkg.files].sort(), [".agents", ".claude-plugin", "LICENSE", "PRIVACY.md", "README.md", "bin", "hooks", "plugin.json", "runtime", "skills", "src", "templates"]);
 });
